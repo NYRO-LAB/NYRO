@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: MPL-2.0
+        <html:section id="zen-settings-pane-nyro" class="zen-settings-pane" role="tabpanel" data-pane="nyro" hidden="hidden">
+          <html:div class="zen-settings-group">
+            <html:div class="nyro-group-head">
+              <html:h2 data-l10n-id="nyro-local"/>
+              <html:button class="zen-settings-button nyro-inline-action" id="nyro-new-profile" data-l10n-id="nyro-new-profile"/>
+            </html:div>
+            <html:div id="nyro-profile-list" class="zen-settings-card"/>
+            <html:p id="nyro-profile-status" class="zen-settings-note" role="status"/>
+          </html:div>
+          <html:div class="zen-settings-group">
+            <html:h2 data-l10n-id="nyro-import"/>
+            <html:div class="zen-settings-card">
+              <html:div class="zen-settings-row nyro-source-row">
+                <html:span class="zen-settings-row-text" id="nyro-source-label" data-l10n-id="nyro-source-label"/>
+                <menulist id="nyro-source-list" aria-labelledby="nyro-source-label">
+                  <menupopup/>
+                </menulist>
+                <html:button id="nyro-choose" class="zen-settings-button" data-l10n-id="nyro-choose"/>
+              </html:div>
+              <html:div class="zen-settings-row">
+                <html:span class="zen-settings-row-text">
+                  <html:strong data-l10n-id="nyro-target"/>
+                  <html:span class="zen-settings-row-description" data-l10n-id="nyro-target-description"/>
+                </html:span>
+                <html:button id="nyro-data" disabled="disabled" class="zen-settings-button zen-settings-button-primary" data-l10n-id="nyro-data"/>
+              </html:div>
+              <html:div class="zen-settings-row">
+                <html:span class="zen-settings-row-text">
+                  <html:strong data-l10n-id="nyro-passwords"/>
+                  <html:span class="zen-settings-row-description" data-l10n-id="nyro-passwords-note"/>
+                </html:span>
+                <html:button id="nyro-password-manager" class="zen-settings-button" data-l10n-id="nyro-password-manager"/>
+              </html:div>
+            </html:div>
+            <html:p id="nyro-result" class="zen-settings-note" role="status"/>
+          </html:div>
+          <html:div class="zen-settings-group">
+            <html:h2 data-l10n-id="nyro-restart-group"/>
+            <html:div class="zen-settings-card">
+              <html:div class="zen-settings-row nyro-restart-row">
+                <html:span class="zen-settings-row-text" data-l10n-id="nyro-restart-nyro"/>
+                <html:button id="nyro-restart-safe" class="zen-settings-button" data-l10n-id="nyro-restart-safe"/>
+                <html:button id="nyro-restart" class="zen-settings-button" data-l10n-id="nyro-restart"/>
+              </html:div>
+            </html:div>
+          </html:div>
+        </html:section>

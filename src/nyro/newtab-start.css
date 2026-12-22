@@ -1,0 +1,6 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+:root[nyro-start-art] body:has(> #root:empty) {
+  background-image: url("chrome://branding/content/blue-purple.avif");
+  background-position: center;
+  background-size: cover;
+}

@@ -1,0 +1,116 @@
+# SPDX-License-Identifier: MPL-2.0
+- name: intl.locale.requested
+  value: "de"
+
+- name: zen.library.enabled
+  value: false
+  locked: true
+
+- name: browser.urlbar.speculativeConnect.enabled
+  value: false
+
+- name: browser.places.speculativeConnect.enabled
+  value: false
+
+- name: network.prefetch-next
+  value: false
+
+- name: network.predictor.enabled
+  value: false
+
+- name: network.dns.disablePrefetch
+  value: true
+
+- name: browser.sessionstore.restore_on_demand
+  value: true
+
+- name: browser.tabs.unloadOnLowMemory
+  value: true
+
+- name: privacy.trackingprotection.enabled
+  value: true
+
+- name: dom.security.https_first
+  value: true
+
+- name: dom.security.https_only_mode_pbm
+  value: true
+
+- name: browser.shell.checkDefaultBrowser
+  value: false
+  locked: true
+
+- name: startup.homepage_welcome_url
+  value: ""
+
+- name: startup.homepage_welcome_url.additional
+  value: ""
+
+- name: startup.homepage_override_url
+  value: ""
+
+# Upstream release branding starts with the console paste warning bypassed.
+- name: devtools.selfxss.count
+  value: 0
+
+- name: dom.ipc.processPrelaunch.enabled
+  value: false
+
+- name: browser.tabs.remote.warmup.enabled
+  value: false
+
+- name: browser.startup.homepage.abouthome_cache.enabled
+  value: true
+
+- name: browser.newtab.preload
+  value: true
+
+- name: dom.ipc.keepProcessesAlive.privilegedabout
+  value: 0
+
+# Per-process limit for decoded images.
+- name: image.mem.surfacecache.max_size_kb
+  value: 393216
+
+- name: image.mem.surfacecache.min_expiration_ms
+  value: 20000
+
+- name: zen.themes.disable-all
+  value: true
+  locked: true
+
+- name: nyro.appearance.raised
+  value: true
+
+- name: nyro.appearance.dots
+  value: true
+
+- name: nyro.toolbar.extensionsMenuOnly
+  value: true
+
+- name: nyro.toolbar.traffic
+  value: false
+
+- name: nyro.tabs.audioIndicator
+  value: "wave"
+
+- name: nyro.tabs.animateWave
+  value: true
+
+- name: nyro.sidebar.behavior
+  value: "fixed"
+
+- name: extensions.unifiedExtensions.button.always_visible
+  value: true
+
+- name: nyro.appearance.glass
+  value: true
+
+- name: zen.urlbar.replace-newtab
+  value: false
+
+- name: browser.newtabpage.activity-stream.newtabWallpapers.user.enabled
+  value: true
+
+- name: browser.newtabpage.activity-stream.newtabWallpapers.wallpaper
+  value: "blue-purple"

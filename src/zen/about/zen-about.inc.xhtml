@@ -1,0 +1,105 @@
+<?xml version="1.0"?>
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+<?csp default-src chrome: resource:; object-src 'none'; ?>
+
+<window xmlns:html="http://www.w3.org/1999/xhtml"
+        xmlns="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul"
+        id="zen-about-dialog"
+        windowtype="Browser:About"
+        data-l10n-id="zen-about-dialog-title"
+        customtitlebar="true"
+        windowsmica="true"
+        width="500"
+        height="380"
+        role="dialog"
+        aria-describedby="zen-about-version-text zen-about-firefox-version">
+#ifdef XP_MACOSX
+#include ../../browser/base/content/macWindow.inc.xhtml
+#else
+  <script src="chrome://browser/content/utilityOverlay.js"/>
+#endif
+
+  <linkset>
+    <html:link rel="stylesheet" href="chrome://global/skin/global.css"/>
+    <html:link rel="stylesheet" href="chrome://browser/skin/browser.css"/>
+    <html:link rel="stylesheet" href="chrome://browser/content/zen-styles/zen-background.css"/>
+    <html:link rel="stylesheet" href="chrome://browser/content/nyro/captions.css"/>
+    <html:link rel="stylesheet" href="chrome://browser/content/zen-styles/zen-about.css"/>
+    <html:link rel="localization" href="branding/brand.ftl"/>
+    <html:link rel="localization" href="browser/browser.ftl"/>
+    <html:link rel="localization" href="browser/zen-about.ftl"/>
+    <html:link rel="localization" href="browser/zen-settings.ftl"/>
+  </linkset>
+
+  <html:div id="nyro-settings-background" class="zen-browser-generic-background" nyro-settings-preview="true" aria-hidden="true">
+    <html:div class="zen-browser-grain"/>
+  </html:div>
+  <html:header id="nyro-about-header">
+    <html:span data-l10n-id="nyro-about-title"/>
+#ifndef XP_MACOSX
+#include ../../browser/base/content/titlebar-items.inc.xhtml
+#endif
+  </html:header>
+
+  <html:main id="zen-about-content">
+    <html:div id="nyro-about-card">
+      <html:div id="nyro-about-product">
+        <html:img id="zen-about-logo" src="chrome://branding/content/icon128.png" alt="" draggable="false"/>
+        <html:div>
+          <html:div id="nyro-about-heading">
+            <html:h1 id="zen-about-name">NYRO</html:h1>
+            <html:span id="nyro-about-channel" data-l10n-id="nyro-about-channel"/>
+          </html:div>
+          <html:p id="zen-about-version-text"/>
+        </html:div>
+        <html:button id="zen-about-version" type="button" data-l10n-id="nyro-about-copy"/>
+        <html:span id="zen-about-copied" role="status"/>
+      </html:div>
+
+      <html:dl id="nyro-about-details">
+        <html:div>
+          <html:dt data-l10n-id="nyro-about-firefox"/>
+          <html:dd id="zen-about-firefox-version"/>
+        </html:div>
+        <html:div>
+          <html:dt data-l10n-id="nyro-about-updates"/>
+          <html:dd><html:button id="nyro-check-update" type="button" data-l10n-id="nyro-about-manual"/></html:dd>
+        </html:div>
+      </html:dl>
+
+      <html:footer id="zen-about-footer">
+        <html:p id="zen-about-community" data-l10n-id="nyro-about-source">
+          <html:a data-l10n-name="nyro" href="https://github.com/NYRO-LAB/NYRO"/>
+          <html:a data-l10n-name="zen" href="https://github.com/zen-browser/desktop"/>
+        </html:p>
+        <html:nav id="nyro-project-links">
+          <html:a href="https://github.com/NYRO-LAB/NYRO/releases" data-l10n-id="nyro-about-releases"/>
+          <html:a href="https://github.com/NYRO-LAB/NYRO/issues/new/choose" data-l10n-id="nyro-about-report"/>
+        </html:nav>
+        <html:nav id="zen-about-legal">
+          <html:a href="about:license" data-l10n-id="zen-about-license"/>
+          <html:a href="about:rights" data-l10n-id="zen-about-rights"/>
+        </html:nav>
+      </html:footer>
+    </html:div>
+  </html:main>
+
+#ifndef XP_MACOSX
+  <commandset>
+    <command id="cmd_minimizeWindow" disabled="true"/>
+    <command id="cmd_maximizeWindow" disabled="true"/>
+    <command id="cmd_restoreWindow" disabled="true"/>
+    <command id="cmd_closeWindow"/>
+  </commandset>
+#endif
+  <keyset>
+    <key id="zen-about-escape-key" keycode="VK_ESCAPE"/>
+#ifndef XP_MACOSX
+    <key key="w" modifiers="accel" command="cmd_closeWindow"/>
+#endif
+  </keyset>
+  <html:script type="module" src="chrome://browser/content/zen-components/windows/zen-about.js"/>
+</window>

@@ -1,0 +1,73 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+@media -moz-pref("nyro.appearance.dots") and (not (forced-colors: active)) {
+  .titlebar-buttonbox {
+    padding: 0 !important;
+    align-items: center !important;
+    margin: 0 !important;
+  }
+  .titlebar-close {
+    order: -3;
+    --dot: #ff605c;
+    --glyph: url("chrome://browser/content/nyro/caption-glyphs.svg#close");
+  }
+  .titlebar-min {
+    order: -2;
+    --dot: #ffbd44;
+    --glyph: url("chrome://browser/content/nyro/caption-glyphs.svg#min");
+  }
+  .titlebar-max {
+    order: -1;
+    --dot: #28c840;
+    --glyph: url("chrome://browser/content/nyro/caption-glyphs.svg#max");
+  }
+  .titlebar-restore {
+    order: -1;
+    --dot: #28c840;
+    --glyph: url("chrome://browser/content/nyro/caption-glyphs.svg#restore");
+  }
+  /* Keep the native Windows button and hit testing, including Snap Layouts. */
+  .titlebar-buttonbox .titlebar-button {
+    appearance: none !important;
+    position: relative;
+    min-width: 20px !important;
+    width: 20px !important;
+    height: 28px !important;
+    border: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+    content: normal !important;
+    color: transparent !important;
+    -moz-window-dragging: no-drag;
+  }
+  .titlebar-buttonbox .titlebar-button > * { display: none !important; }
+  .titlebar-buttonbox .titlebar-button::before,
+  .titlebar-buttonbox .titlebar-button::after {
+    content: "";
+    position: absolute;
+    inset: 7px 3px;
+    pointer-events: none;
+    border-radius: 50% !important;
+    corner-shape: round !important;
+  }
+  .titlebar-buttonbox .titlebar-button::before {
+    background-color: var(--dot);
+    box-shadow: inset 0 0 0 1px #00000012, inset 0 1px 0 #ffffff20;
+  }
+  .titlebar-buttonbox .titlebar-button::after {
+    background-color: color-mix(in srgb, var(--dot) 26%, black);
+    mask: var(--glyph) center / contain no-repeat;
+    opacity: 0;
+  }
+  .titlebar-buttonbox:not(:hover) .titlebar-button:-moz-window-inactive::before {
+    background-color: color-mix(in srgb, #94959d 66%, transparent);
+  }
+  .titlebar-buttonbox:is(:hover, :focus-within) .titlebar-button::after { opacity: 1; }
+  .titlebar-buttonbox .titlebar-button:active::before {
+    background-color: color-mix(in srgb, var(--dot) 78%, black);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .titlebar-buttonbox .titlebar-button::before { transition: background-color 100ms ease; }
+    .titlebar-buttonbox .titlebar-button::after { transition: opacity 95ms ease; }
+  }
+}

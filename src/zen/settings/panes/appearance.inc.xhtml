@@ -1,0 +1,265 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+        <html:section id="zen-settings-pane-appearance" class="zen-settings-pane" role="tabpanel" data-pane="appearance" hidden="hidden">
+          <html:div class="zen-settings-group">
+            <html:h2 data-l10n-id="nyro-window-style"/>
+            <html:div class="zen-settings-card">
+              <html:div class="zen-settings-row">
+                <html:span class="zen-settings-row-text" id="nyro-label-scheme" data-l10n-id="nyro-scheme"/>
+                <menulist data-pref="zen.view.window.scheme" aria-labelledby="nyro-label-scheme">
+                  <menupopup>
+                    <menuitem value="2" data-l10n-id="nyro-system"/>
+                    <menuitem value="1" data-l10n-id="nyro-light"/>
+                    <menuitem value="0" data-l10n-id="nyro-dark"/>
+                  </menupopup>
+                </menulist>
+              </html:div>
+              <html:div class="zen-settings-row zen-settings-toggle-row">
+                <html:span class="zen-settings-row-text" id="nyro-label-raised" data-l10n-id="nyro-raised"/>
+                <html:moz-toggle class="zen-settings-toggle" data-pref="nyro.appearance.raised"/>
+              </html:div>
+              <html:div class="zen-settings-row zen-settings-toggle-row">
+                <html:span class="zen-settings-row-text" id="nyro-label-dots" data-l10n-id="nyro-dots"/>
+                <html:moz-toggle class="zen-settings-toggle" data-pref="nyro.appearance.dots"/>
+              </html:div>
+              <html:div class="zen-settings-row zen-settings-toggle-row">
+                <html:span class="zen-settings-row-text" data-l10n-id="nyro-extensions-menu-only"/>
+                <html:moz-toggle class="zen-settings-toggle" data-pref="nyro.toolbar.extensionsMenuOnly"/>
+              </html:div>
+              <html:div class="zen-settings-row zen-settings-toggle-row">
+                <html:span class="zen-settings-row-text">
+                  <html:span data-l10n-id="nyro-traffic"/>
+                  <html:span class="zen-settings-row-description" data-l10n-id="nyro-traffic-note"/>
+                </html:span>
+                <html:moz-toggle class="zen-settings-toggle" data-pref="nyro.toolbar.traffic"/>
+              </html:div>
+              <html:div class="zen-settings-row">
+                <html:span class="zen-settings-row-text">
+                  <html:span id="nyro-audio-label" data-l10n-id="nyro-audio-label"/>
+                  <html:span class="zen-settings-row-description" data-l10n-id="nyro-audio-note"/>
+                </html:span>
+                <menulist data-pref="nyro.tabs.audioIndicator" aria-labelledby="nyro-audio-label">
+                  <menupopup>
+                    <menuitem value="wave" data-l10n-id="nyro-audio-wave"/>
+                    <menuitem value="strong" data-l10n-id="nyro-audio-strong"/>
+                    <menuitem value="badge" data-l10n-id="nyro-audio-badge"/>
+                    <menuitem value="standard" data-l10n-id="nyro-audio-standard"/>
+                  </menupopup>
+                </menulist>
+              </html:div>
+              <html:div class="zen-settings-row zen-settings-toggle-row">
+                <html:span class="zen-settings-row-text">
+                  <html:span data-l10n-id="nyro-audio-animate"/>
+                  <html:span class="zen-settings-row-description" data-l10n-id="nyro-audio-animate-note"/>
+                </html:span>
+                <html:moz-toggle class="zen-settings-toggle" data-pref="nyro.tabs.animateWave"/>
+              </html:div>
+              <html:div class="zen-settings-row">
+                <html:span class="zen-settings-row-text" id="nyro-label-gap" data-l10n-id="nyro-gap"/>
+                <menulist data-pref="zen.theme.content-element-separation" aria-labelledby="nyro-label-gap">
+                  <menupopup>
+                    <menuitem value="0" label="0 px"/>
+                    <menuitem value="4" label="4 px"/>
+                    <menuitem value="6" label="6 px"/>
+                    <menuitem value="8" label="8 px"/>
+                    <menuitem value="10" label="10 px"/>
+                    <menuitem value="12" label="12 px"/>
+                    <menuitem value="16" label="16 px"/>
+                  </menupopup>
+                </menulist>
+              </html:div>
+              <html:div class="zen-settings-row">
+                <html:span class="zen-settings-row-text" id="nyro-label-radius" data-l10n-id="nyro-radius"/>
+                <menulist data-pref="zen.theme.border-radius" aria-labelledby="nyro-label-radius">
+                  <menupopup>
+                    <menuitem value="-1" data-l10n-id="nyro-auto"/>
+                    <menuitem value="0" label="0 px"/>
+                    <menuitem value="4" label="4 px"/>
+                    <menuitem value="8" label="8 px"/>
+                    <menuitem value="12" label="12 px"/>
+                    <menuitem value="16" label="16 px"/>
+                    <menuitem value="20" label="20 px"/>
+                  </menupopup>
+                </menulist>
+              </html:div>
+            </html:div>
+          </html:div>
+          <html:div class="zen-settings-group" id="nyro-web-style">
+            <html:button class="zen-settings-button" data-native="paneAppearance" data-l10n-id="nyro-web-style"/>
+            <html:button class="zen-settings-button" data-native="paneAccessibility" data-l10n-id="nyro-fonts"/>
+          </html:div>
+          <html:div class="zen-settings-group">
+            <html:h2 data-l10n-id="nyro-layout-type-header"/>
+            <html:div class="zen-settings-card">
+              <html:div class="zen-settings-row">
+                <html:span class="zen-settings-row-text">
+                  <html:span id="nyro-sidebar-label" data-l10n-id="nyro-sidebar"/>
+                  <html:span id="nyro-sidebar-note" class="zen-settings-row-description"/>
+                </html:span>
+                <menulist id="nyro-sidebar" aria-labelledby="nyro-sidebar-label">
+                  <menupopup>
+                    <menuitem value="fixed" data-l10n-id="nyro-fixed"/>
+                    <menuitem value="overlay" data-l10n-id="nyro-overlay"/>
+                    <menuitem value="push" data-l10n-id="nyro-push"/>
+                  </menupopup>
+                </menulist>
+              </html:div>
+              <html:div class="zen-settings-row zen-settings-layout-row">
+                <html:span id="zen-settings-layout-label" class="zen-settings-row-text" data-l10n-id="nyro-layout-type"/>
+                <html:div id="zen-settings-layout" role="radiogroup" aria-labelledby="zen-settings-layout-label">
+                  <html:button class="zen-settings-layout-option" role="radio" data-layout="single">
+                    <html:img src="chrome://browser/content/nyro/layout-single.svg" alt=""/>
+                    <html:span data-l10n-id="nyro-layout-type-single"/>
+                  </html:button>
+                  <html:button class="zen-settings-layout-option" role="radio" data-layout="multiple">
+                    <html:img src="chrome://browser/content/nyro/layout-multiple.svg" alt=""/>
+                    <html:span data-l10n-id="nyro-layout-type-multiple"/>
+                  </html:button>
+                  <html:button class="zen-settings-layout-option" role="radio" data-layout="collapsed">
+                    <html:img src="chrome://browser/content/nyro/layout-collapsed.svg" alt=""/>
+                    <html:span data-l10n-id="nyro-layout-type-collapsed"/>
+                  </html:button>
+                </html:div>
+              </html:div>
+              <html:div class="zen-settings-row zen-settings-toggle-row">
+                <html:span class="zen-settings-row-text" data-l10n-id="zen-settings-window-tabs-right"/>
+                <html:moz-toggle class="zen-settings-toggle" data-pref="zen.tabs.vertical.right-side"/>
+              </html:div>
+              <html:div class="zen-settings-row zen-settings-toggle-row">
+                <html:span class="zen-settings-row-text" data-l10n-id="zen-settings-window-newtab-button"/>
+                <html:moz-toggle class="zen-settings-toggle" data-pref="zen.tabs.show-newtab-vertical"/>
+              </html:div>
+              <html:div class="zen-settings-row zen-settings-toggle-row" data-depends-on="zen.tabs.show-newtab-vertical">
+                <html:span class="zen-settings-row-text" data-l10n-id="nyro-newtab-top"/>
+                <html:moz-toggle class="zen-settings-toggle" data-pref="zen.view.show-newtab-button-top"/>
+              </html:div>
+              <html:div class="zen-settings-row zen-settings-toggle-row">
+                <html:span class="zen-settings-row-text" id="nyro-label-clear-tabs" data-l10n-id="nyro-clear-tabs"/>
+                <html:moz-toggle class="zen-settings-toggle" data-pref="zen.view.show-clear-tabs-button"/>
+              </html:div>
+              <html:div class="zen-settings-row zen-settings-toggle-row">
+                <html:span class="zen-settings-row-text" id="nyro-label-tab-scroll" data-l10n-id="nyro-tab-scroll"/>
+                <html:moz-toggle class="zen-settings-toggle" data-pref="zen.view.show-scroll-to-selected-tab"/>
+              </html:div>
+              <html:div class="zen-settings-row zen-settings-toggle-row">
+                <html:span class="zen-settings-row-text" id="nyro-label-pin-bg" data-l10n-id="nyro-pin-bg"/>
+                <html:moz-toggle class="zen-settings-toggle" data-pref="zen.theme.essentials-favicon-bg"/>
+              </html:div>
+            </html:div>
+          </html:div>
+          <html:div class="zen-settings-group">
+            <html:h2 data-l10n-id="nyro-autohide"/>
+            <html:div class="zen-settings-card">
+              <html:div class="zen-settings-row zen-settings-toggle-row">
+                <html:span class="zen-settings-row-text">
+                  <html:span id="nyro-label-autohide-bar" data-l10n-id="nyro-autohide-bar"/>
+                  <html:span class="zen-settings-row-description" data-l10n-id="nyro-autohide-bar-note"/>
+                </html:span>
+                <html:moz-toggle class="zen-settings-toggle" data-pref="zen.view.compact.hide-toolbar"/>
+              </html:div>
+              <html:div class="zen-settings-row zen-settings-toggle-row">
+                <html:span class="zen-settings-row-text" id="nyro-label-autohide-both" data-l10n-id="nyro-autohide-both"/>
+                <html:moz-toggle class="zen-settings-toggle" data-pref="zen.view.compact.show-sidebar-and-toolbar-on-hover"/>
+              </html:div>
+              <html:div class="zen-settings-row zen-settings-toggle-row">
+                <html:span class="zen-settings-row-text">
+                  <html:span id="nyro-label-autohide-move" data-l10n-id="nyro-autohide-move"/>
+                  <html:span class="zen-settings-row-description" data-l10n-id="nyro-autohide-motion-note"/>
+                </html:span>
+                <html:moz-toggle class="zen-settings-toggle" data-pref="zen.view.compact.animate-sidebar"/>
+              </html:div>
+              <html:div class="zen-settings-row zen-settings-toggle-row">
+                <html:span class="zen-settings-row-text" id="nyro-label-autohide-flash" data-l10n-id="nyro-autohide-flash"/>
+                <html:moz-toggle class="zen-settings-toggle" data-pref="zen.view.compact.toolbar-flash-popup"/>
+              </html:div>
+              <html:div class="zen-settings-row zen-settings-toggle-row">
+                <html:span class="zen-settings-row-text" id="nyro-label-autohide-toast" data-l10n-id="nyro-autohide-toast"/>
+                <html:moz-toggle class="zen-settings-toggle" data-pref="zen.view.compact.show-background-tab-toast"/>
+              </html:div>
+            </html:div>
+          </html:div>
+          <html:div class="zen-settings-group">
+            <html:h2 data-l10n-id="nyro-space-background"/>
+            <html:div class="zen-settings-card" id="nyro-space-background">
+              <html:div class="zen-settings-row">
+                <html:span class="zen-settings-row-text" id="nyro-pattern-label" data-l10n-id="nyro-pattern"/>
+                <menulist id="nyro-pattern" aria-labelledby="nyro-pattern-label">
+                  <menupopup>
+                    <menuitem value="none" data-l10n-id="nyro-pattern-none"/>
+                    <menuitem value="grain" data-l10n-id="nyro-pattern-grain"/>
+                    <menuitem value="sand" label="Sand"/>
+                    <menuitem value="denim" label="Denim"/>
+                    <menuitem value="tweed" label="Tweed"/>
+                  </menupopup>
+                </menulist>
+              </html:div>
+              <html:div class="zen-settings-row">
+                <html:label class="zen-settings-row-text" for="nyro-texture" data-l10n-id="nyro-texture"/>
+                <html:input type="range" min="0" max="1" step="0.0001" id="nyro-texture"/>
+                <html:output for="nyro-texture" id="nyro-texture-value"/>
+              </html:div>
+              <html:div class="zen-settings-row">
+                <html:label class="zen-settings-row-text" for="nyro-opacity" data-l10n-id="nyro-opacity"/>
+                <html:input type="range" min="0.25" max="0.8" step="0.001" id="nyro-opacity"/>
+                <html:output for="nyro-opacity" id="nyro-opacity-value"/>
+              </html:div>
+            </html:div>
+          </html:div>
+          <html:div class="zen-settings-group">
+            <html:h2 data-l10n-id="nyro-address"/>
+            <html:div class="zen-settings-card">
+              <html:div class="zen-settings-row zen-settings-toggle-row">
+                <html:span class="zen-settings-row-text">
+                  <html:span data-l10n-id="nyro-protection"/>
+                  <html:span class="zen-settings-row-description" data-l10n-id="nyro-protection-description"/>
+                </html:span>
+                <html:moz-toggle class="zen-settings-toggle" data-pref="zen.urlbar.show-protections-icon"/>
+              </html:div>
+              <html:div class="zen-settings-row zen-settings-toggle-row">
+                <html:span class="zen-settings-row-text" id="nyro-label-domain" data-l10n-id="nyro-domain"/>
+                <html:moz-toggle class="zen-settings-toggle" data-pref="zen.urlbar.show-domain-only-in-sidebar"/>
+              </html:div>
+              <html:div class="zen-settings-row zen-settings-toggle-row">
+                <html:span class="zen-settings-row-text" id="nyro-label-pane-bars" data-l10n-id="nyro-pane-bars"/>
+                <html:moz-toggle class="zen-settings-toggle" data-pref="zen.browser-toolbar.enabled"/>
+              </html:div>
+              <html:div class="zen-settings-row zen-settings-toggle-row" data-depends-on="zen.browser-toolbar.enabled">
+                <html:span class="zen-settings-row-text" id="nyro-label-full-url" data-l10n-id="nyro-full-url"/>
+                <html:moz-toggle class="zen-settings-toggle" data-pref="zen.browser-toolbar.full-url"/>
+              </html:div>
+              <html:div class="zen-settings-row zen-settings-toggle-row" data-depends-on="zen.browser-toolbar.enabled">
+                <html:span class="zen-settings-row-text">
+                  <html:span data-l10n-id="nyro-tint"/>
+                  <html:span class="zen-settings-row-description" data-l10n-id="nyro-tint-description"/>
+                </html:span>
+                <html:moz-toggle class="zen-settings-toggle" data-pref="zen.browser-toolbar.tint-from-page"/>
+              </html:div>
+            </html:div>
+          </html:div>
+#ifdef XP_WIN
+          <html:div id="zen-settings-backdrop-group" class="zen-settings-group">
+            <html:h2 data-l10n-id="zen-settings-window-backdrop-header"/>
+            <html:div class="zen-settings-card">
+              <html:div class="zen-settings-row zen-settings-toggle-row">
+                <html:span class="zen-settings-row-text" data-l10n-id="nyro-glass"/>
+                <html:moz-toggle class="zen-settings-toggle" data-pref="nyro.appearance.glass"/>
+              </html:div>
+              <html:div class="zen-settings-row" data-depends-on="nyro.appearance.glass">
+                <html:div class="zen-settings-row-text">
+                  <html:span id="zen-settings-backdrop-label" data-l10n-id="zen-settings-window-backdrop"/>
+                  <html:span class="zen-settings-row-description" data-l10n-id="nyro-backdrop-note"/>
+                </html:div>
+                <menulist id="zen-settings-backdrop" aria-labelledby="zen-settings-backdrop-label">
+                  <menupopup>
+                    <menuitem value="1" data-l10n-id="zen-settings-window-backdrop-mica"/>
+                    <menuitem value="3" data-l10n-id="zen-settings-window-backdrop-mica-alt"/>
+                    <menuitem value="2" data-l10n-id="zen-settings-window-backdrop-acrylic"/>
+                  </menupopup>
+                </menulist>
+              </html:div>
+            </html:div>
+          </html:div>
+#endif
+        </html:section>

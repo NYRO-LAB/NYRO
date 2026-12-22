@@ -1,0 +1,206 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+
+.zen-browser-generic-background,
+#PanelUI-zen-gradient-generator-texture-wrapper {
+  --zen-grain-texture: url(chrome://browser/content/zen-images/grain-bg.png);
+  --zen-grain-tile: 155px;
+  --zen-grain-alpha: 0.7;
+  --zen-grain-rendering: pixelated;
+  --zen-grain-texture-old: url(chrome://browser/content/zen-images/grain-bg.png);
+  --zen-grain-tile-old: 155px;
+  --zen-grain-alpha-old: 0.7;
+  --zen-grain-rendering-old: pixelated;
+
+  &[zen-grain-texture="none"] {
+    --zen-grain-texture: none;
+    --zen-grain-alpha: 0;
+  }
+
+  &[zen-grain-texture="sand"] {
+    --zen-grain-texture: url(chrome://browser/content/zen-images/sand-bg.png);
+    --zen-grain-tile: 100px;
+    --zen-grain-alpha: 0.3;
+  }
+
+  &[zen-grain-texture="denim"] {
+    --zen-grain-texture: url(chrome://browser/content/zen-images/denim-bg.png);
+    --zen-grain-tile: 100px;
+    --zen-grain-alpha: 0.85;
+    --zen-grain-rendering: auto;
+  }
+
+  &[zen-grain-texture="tweed"] {
+    --zen-grain-texture: image-set(
+      url(chrome://browser/content/zen-images/tweed-bg-1x.png) 1x,
+      url(chrome://browser/content/zen-images/tweed-bg-1.5x.png) 1.5x,
+      url(chrome://browser/content/zen-images/tweed-bg.png) 2x
+    );
+    --zen-grain-tile: 100px;
+    --zen-grain-alpha: 0.85;
+    --zen-grain-rendering: auto;
+  }
+
+  &[zen-grain-texture-old="none"] {
+    --zen-grain-texture-old: none;
+    --zen-grain-alpha-old: 0;
+  }
+
+  &[zen-grain-texture-old="sand"] {
+    --zen-grain-texture-old: url(chrome://browser/content/zen-images/sand-bg.png);
+    --zen-grain-tile-old: 100px;
+    --zen-grain-alpha-old: 0.3;
+  }
+
+  &[zen-grain-texture-old="denim"] {
+    --zen-grain-texture-old: url(chrome://browser/content/zen-images/denim-bg.png);
+    --zen-grain-tile-old: 100px;
+    --zen-grain-alpha-old: 0.85;
+    --zen-grain-rendering-old: auto;
+  }
+
+  &[zen-grain-texture-old="tweed"] {
+    --zen-grain-texture-old: image-set(
+      url(chrome://browser/content/zen-images/tweed-bg-1x.png) 1x,
+      url(chrome://browser/content/zen-images/tweed-bg-1.5x.png) 1.5x,
+      url(chrome://browser/content/zen-images/tweed-bg.png) 2x
+    );
+    --zen-grain-tile-old: 100px;
+    --zen-grain-alpha-old: 0.85;
+    --zen-grain-rendering-old: auto;
+  }
+}
+
+.zen-browser-generic-background {
+  --zen-gradient-width: 100vw;
+  --zen-gradient-height: 100vh;
+  --zen-gradient-tilt: 1;
+  --zen-gradient-phi: atan2(var(--zen-gradient-height), var(--zen-gradient-width));
+  --zen-gradient-tan: tan(var(--zen-gradient-phi));
+  --zen-gradient-dx: min(
+    var(--zen-gradient-width),
+    var(--zen-gradient-width) / (var(--zen-gradient-tan) * var(--zen-gradient-tilt))
+  );
+  --zen-gradient-dy: min(
+    var(--zen-gradient-height),
+    var(--zen-gradient-height) * var(--zen-gradient-tan) * var(--zen-gradient-tilt)
+  );
+  --zen-gradient-slope: atan2(var(--zen-gradient-dy), var(--zen-gradient-dx));
+  --zen-gradient-base-angle: calc(90deg + var(--zen-gradient-slope));
+  --zen-gradient-sin: sin(var(--zen-gradient-slope));
+  --zen-gradient-cos: cos(var(--zen-gradient-slope));
+  --zen-gradient-x0: calc((var(--zen-gradient-width) - var(--zen-gradient-dx)) / 2);
+  --zen-gradient-y0: calc((var(--zen-gradient-height) - var(--zen-gradient-dy)) / 2);
+  --zen-gradient-base-start: calc(var(--zen-gradient-x0) * var(--zen-gradient-cos) + var(--zen-gradient-y0) * var(--zen-gradient-sin));
+  --zen-gradient-base-span: calc(var(--zen-gradient-dx) * var(--zen-gradient-cos) + var(--zen-gradient-dy) * var(--zen-gradient-sin));
+}
+
+.zen-browser-generic-background {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: clip;
+
+  isolation: isolate;
+  contain: size style;
+
+  &::after,
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    will-change: background-color;
+  }
+
+  &::after {
+    background: var(--zen-main-browser-background);
+    opacity: var(--zen-background-opacity);
+    transition: 0s;
+  }
+
+  &:is(.zen-toolbar-background) {
+    &::after {
+      background: var(--zen-main-browser-background-toolbar);
+    }
+  }
+
+  &::before {
+    background: var(--zen-main-browser-background-old);
+    opacity: calc(1 - var(--zen-background-opacity));
+    transition: 0s;
+  }
+
+  &:is(.zen-toolbar-background) {
+    &::before {
+      background: var(--zen-main-browser-background-toolbar-old);
+    }
+  }
+
+  &:not([animating-background])::before {
+    transition: background-color var(--inactive-window-transition);
+  }
+
+  & .zen-browser-grain {
+    display: none;
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
+
+    &::before,
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+    }
+
+    &::after {
+      background-image: var(--zen-grain-texture);
+      background-size: var(--zen-grain-tile) var(--zen-grain-tile);
+      image-rendering: var(--zen-grain-rendering);
+      opacity: calc(
+        var(--zen-grainy-background-opacity, 0) * var(--zen-grain-alpha) * var(--zen-background-opacity, 1)
+      );
+    }
+
+    &::before {
+      background-image: var(--zen-grain-texture-old);
+      background-size: var(--zen-grain-tile-old) var(--zen-grain-tile-old);
+      image-rendering: var(--zen-grain-rendering-old);
+      opacity: calc(
+        var(--zen-grainy-background-opacity-old, 0) * var(--zen-grain-alpha-old) *
+          (1 - var(--zen-background-opacity, 1))
+      );
+    }
+  }
+
+  &[zen-show-grainy-background="true"] .zen-browser-grain {
+    display: flex;
+  }
+
+  /* The two windows can have different refresh rates or be occluded.
+   * Preview texture changes in both without an independent fade. */
+  &:not([animating-background], [nyro-settings-preview]) .zen-browser-grain:not([swipe-gesture])::after {
+    /* note: Keep in sync with kGlobalAnimationDuration */
+    transition: opacity 0.2s ease-in-out;
+  }
+}
+
+/* Custom workspace gradients still paint on top of the opaque base. */
+@media not (forced-colors: active) {
+  #main-window[nyro-opaque]:not([popup-window]) :is(#zen-main-app-wrapper, #zen-toolbar-background),
+  :is(#zen-settings-window, #zen-about-dialog)[nyro-opaque][nyro-themed] #nyro-settings-background {
+    background: light-dark(#ececec, #151618) !important;
+  }
+  #main-window[nyro-opaque][zen-default-theme="true"] :is(#zen-browser-background, #zen-toolbar-background)::after,
+  :is(#zen-settings-window, #zen-about-dialog)[nyro-opaque][zen-default-theme="true"] #nyro-settings-background::after {
+    background: light-dark(#e9e9e9, #131313) !important;
+    opacity: 1 !important;
+  }
+}

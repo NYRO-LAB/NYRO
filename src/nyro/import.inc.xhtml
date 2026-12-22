@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: MPL-2.0
+    <html:dialog id="nyro-import" class="zen-settings-dialog" aria-labelledby="nyro-import-title">
+      <html:h1 id="nyro-import-title" data-l10n-id="nyro-import"/>
+      <html:p class="zen-settings-note" id="nyro-instructions"/>
+      <html:div class="zen-settings-card">
+        <html:div class="zen-settings-row zen-settings-toggle-row">
+          <html:span class="zen-settings-row-text" data-l10n-id="nyro-bookmarks"/>
+          <html:moz-toggle class="zen-settings-toggle" data-import="bookmarks"/>
+        </html:div>
+        <html:div class="zen-settings-row zen-settings-toggle-row">
+          <html:span class="zen-settings-row-text" data-l10n-id="nyro-history"/>
+          <html:moz-toggle class="zen-settings-toggle" data-import="history"/>
+        </html:div>
+        <html:div class="zen-settings-row zen-settings-toggle-row">
+          <html:span class="zen-settings-row-text">
+            <html:span data-l10n-id="nyro-spaces"/>
+            <html:span class="zen-settings-row-description" data-l10n-id="nyro-spaces-description"/>
+          </html:span>
+          <html:moz-toggle class="zen-settings-toggle" data-import="spaces"/>
+        </html:div>
+        <html:div class="zen-settings-row zen-settings-toggle-row">
+          <html:span class="zen-settings-row-text" data-l10n-id="nyro-appearance"/>
+          <html:moz-toggle class="zen-settings-toggle" data-import="appearance"/>
+        </html:div>
+      </html:div>
+      <html:p class="zen-settings-note" data-l10n-id="nyro-excluded"/>
+      <html:p class="zen-settings-note" id="nyro-status" role="status"/>
+      <html:div class="zen-settings-actions">
+        <html:button class="zen-settings-button" id="nyro-cancel" data-l10n-id="nyro-cancel"/>
+        <html:button class="zen-settings-button zen-settings-button-primary" id="nyro-start" disabled="disabled" data-l10n-id="nyro-start"/>
+      </html:div>
+    </html:dialog>

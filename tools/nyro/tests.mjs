@@ -1,0 +1,227 @@
+// SPDX-License-Identifier: MPL-2.0
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import { runInNewContext } from "node:vm";
+import { layoutFrom, mergeSidebar, profileLabel, sidebarFrom, themeFrom } from "../../src/nyro/NYROImport.mjs";
+import { parseProfileIndex } from "../../src/nyro/Profiles.mjs";
+
+const source = path => readFileSync(new URL("../../" + path, import.meta.url), "utf8");
+
+test("Only approved layout preferences are accepted", () => {
+  const valid = 'user_pref("zen.tabs.vertical.right-side", true);';
+  const text = [
+    'user_pref("network.proxy.type", 2);',
+    'user_pref("privacy.trackingprotection.enabled", false);',
+    'user_pref("zen.tabs.vertical.right-side", false);',
+    'user_pref("zen.tabs.vertical.right-side", "true");',
+    'user_pref("zen.theme.use-system-colors", true); anything();',
+    'user_pref("xpinstall.signatures.required", false);',
+    'user_pref("nyro.sharedRuntime", false);',
+    valid,
+  ].join("\r\n");
+  assert.equal(layoutFrom(text), valid + "\n");
+});
+
+test("Restored tabs keep only the current web entry, pin and layout data", () => {
+  const tab = {
+    entries: [
+      { url: "https://example.invalid/previous" },
+      { url: "https://example.invalid/current", postdata: "secret", title: "Test" },
+    ],
+    index: 2, pinned: true, userContextId: 0, zenWorkspace: "A", groupId: "B",
+    storage: "secret", formdata: "secret", cookies: ["secret"], extData: "secret",
+    _zenPinnedInitialState: { entry: { url: "https://example.invalid/", postdata: "secret" } },
+  };
+  const clean = sidebarFrom({ spaces: [{ uuid: "A" }], tabs: [tab] });
+  assert.equal(clean.tabs[0].entries[0].url, "https://example.invalid/current");
+  assert.equal(clean.tabs[0].entries.length, 1);
+  assert.equal(clean.tabs[0].userContextId, 0);
+  assert.equal(clean.tabs[0].pinned, true);
+  assert.equal(clean.tabs[0].groupId, "B");
+  assert.doesNotMatch(JSON.stringify(clean), /secret|previous/);
+});
+
+test("Local files, credentials in URLs, privileged schemes and private tabs are ignored", () => {
+  const tabs = ["file:///tmp/test", "chrome://browser/", "data:text/html,test",
+    "javascript:void(0)", "https://user:password@example.invalid", "about:config",
+    "moz-extension://a/test", "bad URL"].map(url => ({ entries: [{url}] }));
+  tabs.push({ entries: [{ url: "https://example.invalid/" }], isPrivate: true });
+  assert.equal(sidebarFrom({ spaces: [{uuid:"A"}], tabs }).tabs.length, 0);
+  assert.throws(() => sidebarFrom({ tabs }), /invalid/);
+});
+
+test("The Zen importer adds to the current default without migrating cookie or key files", () => {
+  const script = source("src/nyro/NYROImport.mjs");
+  const controls = source("src/nyro/import.inc.xhtml");
+  assert.doesNotMatch(script, /createUniqueProfile|\.sqlite-wal"|cookies\.sqlite|key4\.db|logins\.json|FirefoxProfileMigrator/);
+  assert.deepEqual([...controls.matchAll(/data-import="([^"]+)"/g)].map(m => m[1]),
+    ["bookmarks", "history", "spaces", "appearance"]);
+  const old = { name: "Zen-Import" };
+  assert.equal(profileLabel(old, old), "NYRO");
+  assert.equal(old.name, "Zen-Import");
+  assert.equal(profileLabel({ name: "Work" }, old), "Work");
+});
+
+test("Repeat import retains local space edits, tabs and groups and drops nested session data", () => {
+  const localTab = { zenSyncId: "local", entries: [{url: "https://local.invalid/"}], storage: { local: 1 } };
+  const local = { spaces: [{ uuid: "A", name: "Mine" }], tabs: [localTab], selected: 1,
+    groups: [{id: "X", name: "Local"}] };
+  const incoming = sidebarFrom({
+    spaces: [{ uuid: "A", name: "Theirs" }, { uuid: "B", name: "New", icon: "🌊", storage: "secret" }],
+    groups: [{ id: "X", name: "Remote" }, { id: "Y", cookies: ["secret"] }],
+    folders: [{ id: "Y", name: "Folder", formdata: "secret", prevSiblingInfo: { id: "X", type: "group", cookies: "secret" } }],
+    tabs: [
+      { zenSyncId: "local", entries: [{url: "https://replaced.invalid/"}] },
+      { zenWorkspace: "B", entries: [{url: "https://added.invalid/"}], zenStaticLabel: { storage: "secret" } },
+    ],
+  });
+  const result = mergeSidebar(local, incoming);
+  assert.deepEqual(mergeSidebar(result, incoming), result);
+  assert.equal(result.selected, 1);
+  assert.equal(result.spaces[0].name, "Mine");
+  assert.equal(result.spaces[1].icon, "🌊");
+  assert.equal(result.groups[0].name, "Local");
+  assert.equal(result.folders[0].name, "Folder");
+  assert.equal(result.tabs.length, 2);
+  assert.equal(result.tabs[0], localTab);
+  assert.equal(local.tabs.length, 1);
+  assert.doesNotMatch(JSON.stringify(result), /secret|replaced/);
+});
+
+const interfaceLocales = [
+  "ar", "bg", "bs", "ca", "cs", "cy", "da", "de", "el", "en-GB", "en-US", "es-ES",
+  "et", "fa", "fi", "fr", "ga-IE", "he", "hu", "id", "is", "it", "ja", "ko", "lt",
+  "nb", "nl", "nn-NO", "pl", "pt-BR", "pt-PT", "ro", "ru", "sk", "sv-SE", "th",
+  "tr", "uk", "vi", "zh-CN", "zh-TW",
+];
+
+function messageSchema(locale, section) {
+  const path = "locales/" + locale + "/browser/browser/zen-" + section + ".ftl";
+  const parts = source(path).split(/^## NYRO\r?$/m);
+  assert.equal(parts.length, 2, path);
+  assert.doesNotMatch(parts[0], /^nyro-/m, path);
+  const fields = new Map();
+  let message;
+  for (const line of parts[1].split(/\r?\n/)) {
+    if (!line.trim() || line.startsWith("#")) continue;
+    const match = /^(?:(nyro-[\w-]+)|\s+(\.[\w-]+))\s*=\s*(.*)$/.exec(line);
+    assert.ok(match, path + " " + line);
+    const [, id, attribute, value] = match;
+    if (id) message = id;
+    const key = message + (attribute ?? "");
+    assert.ok(message && !fields.has(key), path + " " + key);
+    assert.doesNotMatch(value.replace(/\{\s*\$\w+\s*\}/g, ""), /[{}]|%\d+/, path + " " + key);
+    fields.set(key, value ? (value.match(/\$\w+/g) ?? []).sort() : null);
+  }
+  return fields;
+}
+
+test("NYRO messages, attributes and variables match in every interface language", () => {
+  for (const section of ["settings", "general", "about"]) {
+    const expected = messageSchema("en-US", section);
+    assert.ok(expected.size, section);
+    for (const locale of interfaceLocales) {
+      assert.deepEqual(messageSchema(locale, section), expected, locale + "/" + section);
+    }
+  }
+});
+
+test("About matches the launcher and has all labels in every locale", () => {
+  const version = source("tools/nyro/launcher.rc").match(/"ProductVersion", "([\d.]+a) Preview"/)[1];
+  const about = source("src/zen/about/zen-about.js");
+  assert.equal(about.match(/const kNYROVersion = "([\d.]+a)"/)[1], version);
+  assert.ok(source("tools/nyro/Updater.cs").includes('new Version("' + version.slice(0, -1) + '")'));
+  const markup = source("src/zen/about/zen-about.inc.xhtml");
+  const labels = [
+    ...markup.matchAll(/data-l10n-id="([\w-]+)"/g),
+    ...about.matchAll(/"(nyro-about-[\w-]+)"/g),
+  ].map(match => match[1]);
+  for (const locale of interfaceLocales) {
+    const bundle = source("locales/" + locale + "/browser/browser/zen-about.ftl");
+    for (const key of new Set(labels)) assert.ok(bundle.includes("\n" + key + " ="), locale + " " + key);
+  }
+});
+
+test("Runtime and source pins agree, no upstream MAR is configured", () => {
+  const config = JSON.parse(source("surfer.json"));
+  const ini = source("tools/nyro/application.ini");
+  assert.ok(ini.includes("MinVersion=" + config.version.version));
+  assert.ok(ini.includes("MaxVersion=" + config.version.version));
+  assert.ok(ini.includes("Version=" + config.brands.release.release.displayVersion));
+  assert.ok(ini.includes("Profile=Foxxz"));
+  assert.doesNotMatch(ini, /^URL=/m);
+  assert.ok(source("tools/nyro/launcher.c").includes(ini.match(/RuntimeBuildID=(\d+)/)[1]));
+});
+
+test("Install defaults override legacy defaults, custom paths need a picker", () => {
+  const index = [
+    "[Profile0]", "IsRelative=1", "Name=Legacy", "Default=1", "Path=Profiles/a",
+    "[Profile1]", "Name=Active", "IsRelative=1", "Path=Profiles/B",
+    "[Profile2]", "IsRelative=1", "Path=Profiles/..",
+    "[Profile3]", "IsRelative=1", "Path=Profiles/../other",
+    "[Profile4]", "IsRelative=0", "Path=D:/elsewhere",
+    "[Profile5]", "Name=Duplicate", "IsRelative=1", "Path=Profiles/b",
+    "[InstallABC]", "Default=Profiles/b", "[InstallDE]", "Default=Profiles/a",
+  ].join("\r\n");
+  assert.deepEqual(parseProfileIndex(index, "abc"), [
+    { folder: "B", name: "Active", preferred: true },
+    { folder: "a", name: "Legacy", preferred: false },
+  ]);
+});
+
+test("Theme and keyboard choices are validated, including bounds", () => {
+  const gap = n => 'user_pref("zen.theme.content-element-separation", ' + n + ');\n';
+  assert.equal(layoutFrom(gap(32)), gap(16));
+  assert.equal(layoutFrom(gap(7)), gap(7));
+  assert.equal(layoutFrom(gap(-1)), "");
+  const valid = 'user_pref("zen.view.window.scheme", 0);\n' +
+    'user_pref("zen.glance.activation-modifiers", "alt");\n';
+  assert.equal(layoutFrom(valid +
+    'user_pref("zen.view.window.scheme", 99);\n' +
+    'user_pref("zen.glance.activation-modifiers", "untrusted");\n' +
+    'user_pref("zen.theme.border-radius", -10);'), valid);
+});
+
+test("isolated tabs are never converted to regular tabs", () => {
+  const state = sidebarFrom({ spaces: [{ uuid: "A", containerTabId: 2 }],
+    tabs: [{ userContextId: 2, entries: [{url: "https://example.invalid/"}] }] });
+  assert.equal(state.tabs.length, 0);
+  assert.equal(state.spaces[0].containerTabId, 0);
+});
+
+import { rates } from "../../src/nyro/Toolbar.mjs";
+test("traffic rates use elapsed milliseconds and decimal megabits", () => {
+  const start = {time: 1000, received: 10, sent: 50};
+  assert.deepEqual(rates(start, {time: 3000, received: 2500010, sent: 125050}), [10, 0.5]);
+  assert.equal(rates(start, {time: 4000, received: 0, sent: 0}), null);
+});
+
+test("Workspace gradients preserve stops and texture, never executable CSS or extra data", () => {
+  const stop = { c: [0, 3, 5], isCustom: false, isPrimary: true,
+    algorithm: "floating", lightness: 1, type: "undefined", position: { x: 178, y: 179 } };
+  const theme = { type: "gradient", opacity: 0.25, texture: 0.3125, gradientColors: [stop] };
+  assert.deepEqual(themeFrom({ ...theme, secret: true }), { ...theme, textureType: "grain" });
+  assert.equal(themeFrom({ ...theme, gradientColors: [{ isCustom: true, c: "#0f12aa" }] }).gradientColors[0].c, "#0f12aa");
+  for (const bad of [null, { isCustom: true, c: "url(https://example.invalid)" },
+      { c: [0, 1, 257] }, { c: [1, null, 2] }, { c: [1, 2, 3, 4] }]) {
+    assert.equal(themeFrom({ ...theme, gradientColors: [bad] }), null);
+  }
+  assert.equal(themeFrom({ ...theme, texture: 2 }).texture, 0);
+  assert.equal(themeFrom({ ...theme, textureType: "url(file:///)" }).textureType, "grain");
+  assert.equal(themeFrom({ ...theme, gradientColors: Array(500).fill(stop) }), null);
+});
+
+test("Sidebar easing matches the original Motion spring at every sample", () => {
+  const context = { queueMicrotask, performance };
+  runInNewContext(source("src/zen/vendor/motion.min.mjs"), context);
+  const motion = context.Motion;
+  const spring = motion.spring({
+    keyframes: [0, 1], stiffness: 720, damping: 47, mass: 1.2,
+  });
+  const duration = motion.calcGeneratorDuration(spring);
+  const easing = motion.generateLinearEasing(t => spring.next(t * duration).value, duration, 5);
+  const css = source("src/nyro/browser.css").replace(/\s+/g, " ");
+  assert.equal(css.match(/--nyro-slide: (\d+)ms;/)[1], String(duration));
+  assert.equal(css.match(/--nyro-spring: ([^;]+);/)[1], easing);
+});
