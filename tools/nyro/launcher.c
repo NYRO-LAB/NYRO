@@ -3,11 +3,14 @@
 #include <windows.h>
 #include <strsafe.h>
 #include <shellapi.h>
+#include <shobjidl.h>
 #include <wctype.h>
 #include "open-target.h"
 #ifndef NYRO_TEST
 #include "previous-profile.h"
 #endif
+
+static wchar_t browserId[] = L"NYRO.Browser";
 
 // Do not forward arbitrary Gecko flags or resolve the engine through PATH.
 static int fail(const wchar_t *message) {
@@ -21,6 +24,7 @@ static int fail(const wchar_t *message) {
 
 int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, PWSTR args, int show) {
   (void)instance; (void)previous; (void)show;
+  SetCurrentProcessExplicitAppUserModelID(browserId);
   wchar_t dir[MAX_PATH], host[MAX_PATH], exe[MAX_PATH], ini[MAX_PATH];
   wchar_t build[64], command[32767];
   DWORD n = GetModuleFileNameW(NULL, dir, MAX_PATH);
@@ -77,6 +81,8 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, PWSTR args, int show
   if (!appendTarget(command, ARRAYSIZE(command))) return 2;
   STARTUPINFOW startup = {0};
   startup.cb = sizeof(startup);
+  startup.dwFlags = STARTF_TITLEISAPPID;
+  startup.lpTitle = browserId;
   PROCESS_INFORMATION process;
   if (!CreateProcessW(exe, command, NULL, NULL, FALSE, 0, NULL, host, &startup, &process)) {
     return fail(L"Gecko konnte nicht gestartet werden.");

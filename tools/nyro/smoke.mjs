@@ -408,7 +408,7 @@ gZenStartup.promiseInitialized.then(async () => {
     };
     await capture(about, "about.png");
     check(info.documentElement.getAttribute("title") === "Über NYRO" &&
-      info.getElementById("zen-about-version-text").textContent.includes("0.1.1a") &&
+      info.getElementById("zen-about-version-text").textContent.includes("0.1.2a") &&
       info.getElementById("nyro-check-update").textContent.includes("Updates suchen") &&
       info.querySelector('#zen-about-community a[href="https://github.com/NYRO-LAB/NYRO"]')?.textContent === "NYRO" &&
       info.querySelector('#zen-about-community a[href="https://github.com/zen-browser/desktop"]')?.textContent === "Zen Browser" &&

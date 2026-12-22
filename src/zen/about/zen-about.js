@@ -5,7 +5,7 @@
 import { setupAuxiliaryWindow, watchWindowTheme } from "chrome://browser/content/nyro/Windows.mjs";
 
 // The launcher version is independent of Gecko profile compatibility.
-const kNYROVersion = "0.1.1a";
+const kNYROVersion = "0.1.2a";
 
 class NYROAboutDialog {
   #copiedTimer;

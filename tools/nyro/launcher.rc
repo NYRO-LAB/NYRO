@@ -6,9 +6,9 @@ LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
 #ifdef NYRO_ENGINE
 FILEVERSION 162,0,1,0
 #else
-FILEVERSION 0,1,1,0
+FILEVERSION 0,1,2,0
 #endif
-PRODUCTVERSION 0,1,1,0
+PRODUCTVERSION 0,1,2,0
 FILETYPE VFT_APP
 FILEOS VOS_NT_WINDOWS32
 BEGIN
@@ -21,12 +21,12 @@ BEGIN
       VALUE "FileVersion", "162.0.1"
       VALUE "LegalCopyright", "Firefox and Mozilla Developers, available under the MPL 2 license."
 #else
-      VALUE "FileVersion", "0.1.1"
+      VALUE "FileVersion", "0.1.2"
 #endif
       VALUE "InternalName", "NYRO"
       VALUE "OriginalFilename", "NYRO.exe"
       VALUE "ProductName", "NYRO Browser"
-      VALUE "ProductVersion", "0.1.1a Preview"
+      VALUE "ProductVersion", "0.1.2a Preview"
     END
   END
   BLOCK "VarFileInfo"

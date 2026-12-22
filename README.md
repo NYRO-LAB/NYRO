@@ -10,7 +10,7 @@
 
 NYRO is a lightweight Windows browser based on [Zen](https://github.com/zen-browser/desktop) and [Firefox](https://www.firefox.com/). I built it mainly for myself and a few friends.
 
-[Download NYRO 0.1.1a for Windows x64](https://github.com/NYRO-LAB/NYRO/releases/download/v0.1.1a/NYRO-Setup-0.1.1a-win64.exe)
+[Download NYRO 0.1.2a for Windows x64](https://github.com/NYRO-LAB/NYRO/releases/download/v0.1.2a/NYRO-Setup-0.1.2a-win64.exe)
 
 This is an early preview. Open **About NYRO → Check for updates** to check GitHub for new builds.
 

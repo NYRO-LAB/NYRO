@@ -37,6 +37,8 @@ export async function applyWindowBrand(win) {
     return;
   }
   const taskbar = Cc["@mozilla.org/windows-taskbar;1"].getService(Ci.nsIWinTaskbar);
+  const id = win.docShell.usePrivateBrowsing ? "NYRO.Browser.Private" : "NYRO.Browser";
+  taskbar.setGroupIdForWindow(win, id);
   const utils = Cc["@mozilla.org/windows-ui-utils;1"].getService(Ci.nsIWindowsUIUtils);
   const decoder = Cc["@mozilla.org/image/tools;1"].getService(Ci.imgITools);
   async function loadIcon(size) {
@@ -48,8 +50,6 @@ export async function applyWindowBrand(win) {
     return;
   }
   utils.setWindowIcon(win, small, large);
-  const id = win.docShell.usePrivateBrowsing ? "NYRO.Browser.Private" : "NYRO.Browser";
-  taskbar.setGroupIdForWindow(win, id);
   return taskbar.getGroupIdForWindow(win);
 }
 

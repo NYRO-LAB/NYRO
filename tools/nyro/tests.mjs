@@ -132,6 +132,12 @@ test("About matches the launcher and has all labels in every locale", () => {
   const about = source("src/zen/about/zen-about.js");
   assert.equal(about.match(/const kNYROVersion = "([\d.]+a)"/)[1], version);
   assert.ok(source("tools/nyro/Updater.cs").includes('new Version("' + version.slice(0, -1) + '")'));
+  const numeric = version.slice(0, -1) + ".0";
+  assert.ok(source("tools/nyro/Updater.cs").includes('AssemblyVersion("' + numeric + '")'));
+  const setup = source("tools/nyro/NYRO.iss");
+  assert.ok(setup.includes("VersionInfoVersion=" + numeric));
+  assert.ok(setup.includes("VersionInfoProductVersion=" + numeric));
+  assert.ok(source("README.md").includes("/v" + version + "/NYRO-Setup-" + version + "-win64.exe"));
   const markup = source("src/zen/about/zen-about.inc.xhtml");
   const labels = [
     ...markup.matchAll(/data-l10n-id="([\w-]+)"/g),
@@ -141,6 +147,25 @@ test("About matches the launcher and has all labels in every locale", () => {
     const bundle = source("locales/" + locale + "/browser/browser/zen-about.ftl");
     for (const key of new Set(labels)) assert.ok(bundle.includes("\n" + key + " ="), locale + " " + key);
   }
+});
+
+test("Windows shortcuts, launcher and browser use one taskbar ID", () => {
+  const setup = source("tools/nyro/NYRO.iss");
+  const id = setup.match(/^#define BrowserId "([^"]+)"$/m)[1];
+  assert.equal(id, "NYRO.Browser");
+  const shortcuts = setup.split("[Icons]")[1].split("[Registry]")[0].match(/^Name: .+/gm);
+  assert.equal(shortcuts.length, 2);
+  for (const shortcut of shortcuts) {
+    assert.ok(shortcut.includes('Filename: "{app}\\NYRO.exe"'));
+    assert.ok(shortcut.includes('AppUserModelID: "{#BrowserId}"'));
+  }
+  const launcher = source("tools/nyro/launcher.c");
+  assert.ok(launcher.includes('browserId[] = L"' + id + '"'));
+  assert.ok(launcher.includes("SetCurrentProcessExplicitAppUserModelID(browserId)"));
+  assert.ok(launcher.includes("startup.dwFlags = STARTF_TITLEISAPPID;"));
+  assert.ok(launcher.includes("startup.lpTitle = browserId;"));
+  const browser = source("src/nyro/Windows.mjs");
+  assert.ok(browser.includes('"' + id + '.Private" : "' + id + '"'));
 });
 
 test("Runtime and source pins agree, no upstream MAR is configured", () => {

@@ -1,7 +1,8 @@
 ; SPDX-License-Identifier: MPL-2.0
-#define Package "..\..\dist\package"
+#define Package "..\..\dist\package-" + BuildId
 #define BuildDir "browser-" + BuildId
 #define Client "Software\Clients\StartMenuInternet\NYRO"
+#define BrowserId "NYRO.Browser"
 #define Capabilities Client + "\Capabilities"
 #define ProgId "NYRO.HTML"
 #define Handler "Software\Classes\" + ProgId
@@ -13,8 +14,8 @@ AppVersion={#ReleaseVersion}
 AppPublisher=NYRO-LAB
 AppPublisherURL=https://github.com/NYRO-LAB/NYRO
 AppUpdatesURL=https://github.com/NYRO-LAB/NYRO/releases
-VersionInfoVersion=0.1.1.0
-VersionInfoProductVersion=0.1.1.0
+VersionInfoVersion=0.1.2.0
+VersionInfoProductVersion=0.1.2.0
 VersionInfoProductTextVersion={#ReleaseVersion}
 DefaultDirName={localappdata}\Programs\NYRO
 PrivilegesRequired=lowest
@@ -49,8 +50,8 @@ Source: "{#Package}\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Package}\NYRO.exe"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{userprograms}\NYRO"; Filename: "{app}\NYRO.exe"; WorkingDir: "{app}"
-Name: "{userdesktop}\NYRO"; Filename: "{app}\NYRO.exe"; WorkingDir: "{app}"; Tasks: desktopicon
+Name: "{userprograms}\NYRO"; Filename: "{app}\NYRO.exe"; WorkingDir: "{app}"; AppUserModelID: "{#BrowserId}"
+Name: "{userdesktop}\NYRO"; Filename: "{app}\NYRO.exe"; WorkingDir: "{app}"; AppUserModelID: "{#BrowserId}"; Tasks: desktopicon
 
 [Registry]
 Root: HKCU; Subkey: "{#Handler}"; ValueType: string; ValueData: "NYRO HTML Document"; Flags: uninsdeletekey
@@ -58,6 +59,7 @@ Root: HKCU; Subkey: "{#Handler}"; ValueType: string; ValueName: "URL Protocol"; 
 Root: HKCU; Subkey: "{#Handler}\DefaultIcon"; ValueType: string; ValueData: """{app}\NYRO.exe"",0"
 Root: HKCU; Subkey: "{#Handler}\shell\open\command"; ValueType: string; ValueData: """{app}\NYRO.exe"" --open ""%1"""
 Root: HKCU; Subkey: "{#Handler}\Application"; ValueType: string; ValueName: "ApplicationName"; ValueData: "NYRO"
+Root: HKCU; Subkey: "{#Handler}\Application"; ValueType: string; ValueName: "AppUserModelID"; ValueData: "{#BrowserId}"
 Root: HKCU; Subkey: "{#Handler}\Application"; ValueType: string; ValueName: "ApplicationIcon"; ValueData: """{app}\NYRO.exe"",0"
 Root: HKCU; Subkey: "{#Client}"; ValueType: string; ValueData: "NYRO"; Flags: uninsdeletekey
 Root: HKCU; Subkey: "{#Client}"; ValueType: string; ValueName: "InstallPath"; ValueData: "{app}"

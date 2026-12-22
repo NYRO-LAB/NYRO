@@ -14,13 +14,13 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("NYRO Update")]
 [assembly: AssemblyProduct("NYRO")]
-[assembly: AssemblyVersion("0.1.1.0")]
+[assembly: AssemblyVersion("0.1.2.0")]
 
 internal static class Updater {
     const string Repo = "NYRO-LAB/NYRO";
     const string Endpoint = "https://api.github.com/repos/" + Repo + "/releases?per_page=30";
     const string Title = "NYRO Update";
-    internal static readonly Version Current = new Version("0.1.1");
+    internal static readonly Version Current = new Version("0.1.2");
     static readonly bool German = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "de";
     static string Local(string en, string de) { return German ? de : en; }
     internal static string Name(Version version) { return "NYRO-Setup-" + version + "a-win64.exe"; }

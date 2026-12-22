@@ -5,11 +5,12 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $root = (Resolve-Path "$PSScriptRoot\..\..").Path
 $runtime = Join-Path $env:ProgramFiles 'Zen Browser'
+$build = (Get-Content -LiteralPath "$PSScriptRoot\application.ini" | Select-String '^BuildID=(\d{14})$').Matches.Groups[1].Value
 $dest = Join-Path $root 'dist\NYRO'
 if ($TestWindow) { $TestBuild = $true }
 if ($Package) {
   if ($TestBuild) { throw 'Test builds cannot be packaged' }
-  $dest = Join-Path $root 'dist\package'
+  $dest = Join-Path $root "dist\package-$build"
 }
 if ($TestBuild) { $dest = Join-Path $root ('dist\check-' + [guid]::NewGuid().ToString('N')) }
 
@@ -29,7 +30,6 @@ if ((Get-AuthenticodeSignature -LiteralPath "$runtime\zen.exe").Status -ne 'Vali
   throw 'Runtime signature could not be verified.'
 }
 
-$build = (Get-Content -LiteralPath "$PSScriptRoot\application.ini" | Select-String '^BuildID=(\d{14})$').Matches.Groups[1].Value
 $app = Join-Path $dest "browser-$build"
 $null = New-Item -ItemType Directory -Force -Path $app
 . "$PSScriptRoot\Engine.ps1"
