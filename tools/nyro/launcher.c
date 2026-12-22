@@ -50,7 +50,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, PWSTR args, int show
       FAILED(StringCchPrintfW(exe, MAX_PATH, L"%ls\\NYRO.exe", host)) ||
       FAILED(StringCchPrintfW(ini, MAX_PATH, L"%ls\\platform.ini", host)) ||
       !GetPrivateProfileStringW(L"Build", L"BuildID", L"", build, 64, ini) ||
-      wcscmp(build, L"20261219014157") != 0) {
+      wcscmp(build, NYRO_RUNTIME_BUILD) != 0) {
     return fail(L"Die passende NYRO-Laufzeit fehlt. "
                 L"Bitte aktualisiere den NYRO-Build. Dein Profil bleibt erhalten.");
   }

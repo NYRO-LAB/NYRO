@@ -28,6 +28,7 @@ test("Startup checks once across windows, skips private windows and waits for do
     gBrowser: { selectedBrowser: {} },
     PopupNotifications: { show: (...args) => notifications.push(args) },
   };
+  let startupChecks = 0;
   const mock = {
     Services: {
       appinfo: { OS: "WINNT" },
@@ -36,14 +37,19 @@ test("Startup checks once across windows, skips private windows and waits for do
       prefs: { getStringPref: () => "" },
       vc: { compare: () => 1 },
     },
-    Ci: {},
+    Ci: { nsIWindowsRegKey: { ROOT_KEY_CURRENT_USER: 1 } },
     Localization: class {
       formatMessages() {
         return [{ attributes: [{ name: "label", value: "Update available" }] }, { value: "About NYRO" }];
       }
     },
     ChromeUtils: {
-      importESModule: () => ({ Subprocess: { call(options) {
+      importESModule: path => path.endsWith("WindowsRegistry.sys.mjs") ? {
+        WindowsRegistry: { readRegKey(root, key, name) {
+          assert.deepEqual([root, key, name], [1, "Software\\NYRO\\Updates", "CheckOnStartup"]);
+          return startupChecks;
+        } },
+      } : ({ Subprocess: { call(options) {
         requests.push(options.arguments);
         const output = ["0.1.12a\r\n", ""];
         return { stdout: { readString: () => output.shift() }, wait: () => ({ exitCode: 0 }) };
@@ -54,12 +60,18 @@ test("Startup checks once across windows, skips private windows and waits for do
   t.after(() => { for (const key of Object.keys(mock)) delete globalThis[key]; });
   await NYROUpdate.onStartup({ ...win, private: true });
   assert.equal(requests.length, 0);
+  const { NYROUpdate: optedOut } = await import("../../src/nyro/NYROUpdate.sys.mjs?manual-only");
+  await optedOut.onStartup(win);
+  assert.equal(requests.length, 0);
+  startupChecks = 1;
   await Promise.all([NYROUpdate.onStartup(win), NYROUpdate.onStartup(win)]);
   await NYROUpdate.onStartup(win);
   assert.deepEqual(requests, [["--check"]]);
   assert.equal(notifications.length, 1);
   assert.match(notifications[0][2], /Update available · NYRO 0\.1\.12a/);
   assert.equal(NYROUpdate.state.phase, "available");
+  await optedOut.check();
+  assert.deepEqual(requests, [["--check"], ["--check"]]);
 });
 
 const source = path => readFileSync(new URL("../../" + path, import.meta.url), "utf8");
@@ -229,10 +241,15 @@ test("Runtime and source pins agree, no upstream MAR is configured", () => {
   const ini = source("tools/nyro/application.ini");
   assert.ok(ini.includes("MinVersion=" + config.version.version));
   assert.ok(ini.includes("MaxVersion=" + config.version.version));
-  assert.ok(ini.includes("Version=" + config.brands.release.release.displayVersion));
+  assert.ok(ini.includes("\nVersion=" + config.version.version));
   assert.ok(ini.includes("Profile=Foxxz"));
   assert.doesNotMatch(ini, /^URL=/m);
-  assert.ok(source("tools/nyro/launcher.c").includes(ini.match(/RuntimeBuildID=(\d+)/)[1]));
+  assert.match(ini, /^RuntimeBuildID=@RUNTIME_ID@$/m);
+  assert.match(source("tools/nyro/launcher.c"), /NYRO_RUNTIME_BUILD/);
+  const build = source("tools/nyro/Build.ps1") + source("tools/nyro/Engine.ps1") + source("tools/nyro/CompileHelpers.ps1");
+  assert.doesNotMatch(build, /zen\.exe|brand-engine|ProgramFiles/i);
+  assert.match(build, /-DNYRO_RUNTIME_BUILD=/);
+  assert.match(source("tools/nyro/SourceTools.ps1"), new RegExp("sourceVersion = '" + config.version.version + "'"));
 });
 
 test("Install defaults override legacy defaults, custom paths need a picker", () => {

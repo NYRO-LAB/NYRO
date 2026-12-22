@@ -4,17 +4,17 @@
 
 # Browser branding
 ac_add_options --with-app-name=${binName}
-ac_add_options --with-app-basename=Foxxz
+ac_add_options --with-app-basename=NYRO
 
 # Localization (Must be an absolute path)
 ac_add_options --with-l10n-base="${topsrcdir}/browser/locales"
 
-export MOZ_APP_BASENAME=Foxxz
+export MOZ_APP_BASENAME=NYRO
 export MOZ_BRANDING_DIRECTORY=${brandingDir}
 export MOZ_OFFICIAL_BRANDING_DIRECTORY=${brandingDir}
 
-ac_add_options --with-distribution-id=org.foxxz.browser
-# Development builds must never apply a Zen MAR over Foxxz.
+ac_add_options --with-distribution-id=org.nyro.browser
+# Development builds must never apply a Zen MAR over NYRO.
 ac_add_options --disable-updater
 
 # Uncomment if builds are too resource hungry
@@ -22,7 +22,7 @@ ac_add_options --disable-updater
 # ac_add_options --enable-linker=gold
 
 # Misc
-export MOZ_SOURCE_REPO=https://github.com/zen-browser/desktop
+export MOZ_SOURCE_REPO=https://github.com/NYRO-LAB/NYRO
 export MOZ_SOURCE_CHANGESET=${changeset}
 export MOZ_INCLUDE_SOURCE_INFO=1
 

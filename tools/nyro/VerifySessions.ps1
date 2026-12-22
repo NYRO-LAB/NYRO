@@ -11,15 +11,14 @@ $current = (Select-String -Path "$PSScriptRoot\application.ini" -Pattern '^Build
 if ([long]$PreviousBuild -ge [long]$current) { throw 'Expected an older NYRO build' }
 $builds = @($PreviousBuild)
 if ($IncludeIntermediate) {
-  foreach ($folder in Get-ChildItem -LiteralPath "$root\dist\NYRO" -Directory | Sort-Object Name) {
-    if ($folder.Name -match '^browser-(\d{14})$' -and
+  foreach ($folder in Get-ChildItem -LiteralPath "$root\dist\source" -Directory | Sort-Object Name) {
+    if ($folder.Name -match '^package-(\d{14})$' -and
         $Matches[1] -gt $PreviousBuild -and $Matches[1] -lt $current) {
       $builds += $Matches[1]
     }
   }
 }
 $builds += $current
-$runtime = (Select-String -Path "$PSScriptRoot\application.ini" -Pattern '^RuntimeBuildID=(\d{14})$').Matches.Groups[1].Value
 $dir = Join-Path $root ('dist\check-' + [guid]::NewGuid().ToString('N'))
 $profile = Join-Path $dir 'profile'
 $null = New-Item -ItemType Directory -Path $profile
@@ -29,7 +28,7 @@ $null = New-Item -ItemType Directory -Path $profile
 Write-Output $dir
 . "$PSScriptRoot\Probe.ps1"
 foreach ($build in $builds) {
-  Copy-NYROProbe $root $dir $build $runtime 'session-smoke.mjs'
+  Copy-NYROProbe $root $dir $build 'session-smoke.mjs'
 }
 $env:NYRO_SESSION_TEST_PROFILE = $profile
 try {

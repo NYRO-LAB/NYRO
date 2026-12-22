@@ -6,14 +6,13 @@ $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot\..\..").Path
 $current = (Select-String -Path "$PSScriptRoot\application.ini" -Pattern '^BuildID=(\d{14})$').Matches.Groups[1].Value
 if (!$Build) { $Build = $current }
-$runtime = (Select-String -Path "$PSScriptRoot\application.ini" -Pattern '^RuntimeBuildID=(\d{14})$').Matches.Groups[1].Value
 . "$PSScriptRoot\Probe.ps1"
 $exe = Get-NYROProbeEngine $root $Build
 $dir = Join-Path $root ('dist\check-' + [guid]::NewGuid().ToString('N'))
 $profile = Join-Path $dir 'profile'
 $null = New-Item -ItemType Directory -Path $profile
 Write-Output $dir
-Copy-NYROProbe $root $dir $Build $runtime 'measure-preview.mjs'
+Copy-NYROProbe $root $dir $Build 'measure-preview.mjs'
 Copy-Item -LiteralPath "$root\src\zen\welcome\welcome-background.mp4" -Destination "$dir\clip.mp4"
 Copy-Item -LiteralPath "$PSScriptRoot\measure-page.html" -Destination "$dir\test.html"
 $env:NYRO_MEASURE_PROFILE = $profile

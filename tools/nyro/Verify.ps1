@@ -2,6 +2,7 @@
 #Requires -Version 7.0
 param([switch]$TestWindow, [switch]$TestLegacy)
 $ErrorActionPreference = 'Stop'
+$root = (Resolve-Path "$PSScriptRoot\..\..").Path
 & node --check "$PSScriptRoot\smoke.mjs"
 if ($LASTEXITCODE) { throw 'Invalid smoke test' }
 & node --test "$PSScriptRoot\tests.mjs"
@@ -71,8 +72,11 @@ if (!$process.WaitForExit(10000) -or $process.ExitCode -ne 0 -or !(Test-Path -Li
   throw "No complete browser test (exit code $($process.ExitCode)). Check $dir."
 }
 $result = Get-Content -Raw -LiteralPath $report | ConvertFrom-Json
+$info = (Get-Item -LiteralPath $exe).VersionInfo
 if (!$workers.Count -or ($workers | Where-Object { $_.ExecutablePath -ne $exe }) -or
-    (Get-Item -LiteralPath $exe).VersionInfo.FileDescription -ne 'NYRO Browser') {
+    $info.ProductName -cne 'NYRO' -or $info.CompanyName -cne 'NYRO-LAB' -or
+    $info.OriginalFilename -ine 'nyro.exe' -or
+    (Get-FileHash -LiteralPath $exe).Hash -ne (Get-FileHash -LiteralPath "$root\.dotbuild\obj\dist\bin\nyro.exe").Hash) {
   $workers | Format-Table Name, ProcessId, ParentProcessId, ExecutablePath | Out-String | Write-Host
   throw "Windows process identity check failed in $dir"
 }

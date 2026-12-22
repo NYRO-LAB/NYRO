@@ -1,5 +1,5 @@
 ; SPDX-License-Identifier: MPL-2.0
-#define Package "..\..\dist\package-" + BuildId
+#define Package "..\..\dist\source\package-" + BuildId
 #define BuildDir "browser-" + BuildId
 #define Client "Software\Clients\StartMenuInternet\NYRO"
 #define BrowserId "NYRO.Browser"
@@ -14,9 +14,12 @@ AppVersion={#ReleaseVersion}
 AppPublisher=NYRO-LAB
 AppPublisherURL=https://github.com/NYRO-LAB/NYRO
 AppUpdatesURL=https://github.com/NYRO-LAB/NYRO/releases
-VersionInfoVersion=0.1.3.0
-VersionInfoProductVersion=0.1.3.0
-VersionInfoProductTextVersion={#ReleaseVersion}
+InfoBeforeFile=..\..\docs\privacy.md
+UsePreviousTasks=yes
+VersionInfoVersion=0.1.4.0
+VersionInfoProductVersion=0.1.4.0
+VersionInfoProductName=NYRO
+VersionInfoProductTextVersion={#ReleaseVersion} Preview
 DefaultDirName={localappdata}\Programs\NYRO
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
@@ -31,7 +34,7 @@ WizardStyle=modern dynamic
 SetupIconFile=..\..\src\nyro\nyro.ico
 UninstallDisplayIcon={app}\NYRO.exe
 OutputBaseFilename=NYRO-Setup-{#ReleaseVersion}-win64
-OutputDir=..\..\dist\releases
+OutputDir=..\..\dist\source\installers
 Compression=lzma2/fast
 SolidCompression=yes
 MinVersion=10.0
@@ -41,12 +44,14 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "german"; MessagesFile: "compiler:Languages\German.isl"
 
 [Tasks]
+Name: "startupupdates"; Description: "{cm:StartupUpdates}"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
 Source: "{#Package}\engine\*"; DestDir: "{app}\engine"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#Package}\{#BuildDir}\*"; DestDir: "{app}\{#BuildDir}"; Flags: ignoreversion recursesubdirs
 Source: "{#Package}\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\docs\privacy.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Package}\NYRO.exe"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
@@ -54,6 +59,8 @@ Name: "{userprograms}\NYRO"; Filename: "{app}\NYRO.exe"; WorkingDir: "{app}"; Ap
 Name: "{userdesktop}\NYRO"; Filename: "{app}\NYRO.exe"; WorkingDir: "{app}"; AppUserModelID: "{#BrowserId}"; Tasks: desktopicon
 
 [Registry]
+Root: HKCU; Subkey: "Software\NYRO\Updates"; ValueType: dword; ValueName: "CheckOnStartup"; ValueData: "1"; Tasks: startupupdates; Flags: uninsdeletevalue uninsdeletekeyifempty
+Root: HKCU; Subkey: "Software\NYRO\Updates"; ValueType: dword; ValueName: "CheckOnStartup"; ValueData: "0"; Tasks: not startupupdates; Flags: uninsdeletevalue uninsdeletekeyifempty
 Root: HKCU; Subkey: "{#Handler}"; ValueType: string; ValueData: "NYRO HTML Document"; Flags: uninsdeletekey
 Root: HKCU; Subkey: "{#Handler}"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
 Root: HKCU; Subkey: "{#Handler}\DefaultIcon"; ValueType: string; ValueData: """{app}\NYRO.exe"",0"
@@ -80,5 +87,7 @@ Filename: "{app}\NYRO.exe"; Description: "{cm:LaunchProgram,NYRO}"; Flags: nowai
 Filename: "{app}\NYRO.exe"; Parameters: "--default-apps"; Description: "{cm:DefaultApps}"; Flags: nowait postinstall skipifsilent unchecked
 
 [CustomMessages]
+english.StartupUpdates=Check GitHub for updates once at startup
+german.StartupUpdates=Beim Start einmal auf GitHub nach Updates suchen
 english.DefaultApps=Open Windows default app settings
 german.DefaultApps=Windows-Einstellungen für Standard-Apps öffnen

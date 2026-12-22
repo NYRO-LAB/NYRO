@@ -7,7 +7,8 @@
   },
   "type": "module",
   "scripts": {
-    "nyro:build": "pwsh -NoProfile -File tools/nyro/Build.ps1",
+    "nyro:build": "pwsh -NoProfile -File tools/nyro/Source.ps1",
+    "nyro:assemble": "pwsh -NoProfile -File tools/nyro/Build.ps1",
     "nyro:test": "node --test tools/nyro/tests.mjs",
     "build": "surfer build",
     "build:ui": "surfer build --ui",

@@ -1,26 +1,29 @@
 # SPDX-License-Identifier: MPL-2.0
 function Get-NYROProbeEngine([string]$root, [string]$build) {
-  if ([long]$build -lt 20261221190011) {
-    # Historical packages for the cross-upgrade tests used the installed host.
-    $exe = Join-Path $env:ProgramFiles 'Zen Browser\zen.exe'
-    if ((Get-AuthenticodeSignature -LiteralPath $exe).Status -ne 'Valid') { throw 'Invalid runtime signature' }
-    return $exe
-  }
-  $dir = Join-Path $root 'dist\NYRO\engine'
+  if ($build -notmatch '^\d{14}$') { throw 'Invalid build ID' }
+  $dir = Join-Path $root "dist\source\package-$build\engine"
   $exe = Join-Path $dir 'NYRO.exe'
-  if ((Get-FileHash -LiteralPath $exe).Hash -ne (Get-Content -LiteralPath "$dir\NYRO.sha256") -or
-      (Get-Item -LiteralPath $exe).VersionInfo.FileDescription -ne 'NYRO Browser') {
+  if (Select-String -LiteralPath "$PSScriptRoot\application.ini" -Pattern "^BuildID=$build$" -Quiet) {
+    $expected = (Get-FileHash -LiteralPath "$root\.dotbuild\obj\dist\bin\nyro.exe").Hash
+  } else {
+    $inventory = Get-Content -LiteralPath "$root\dist\source\signpath\$build\Application.json" -Raw | ConvertFrom-Json
+    if ($inventory.build -ne $build) { throw 'Mismatched build inventory' }
+    $expected = ($inventory.files | Where-Object path -eq 'engine/NYRO.exe').sha256
+  }
+  if (!$expected -or (Get-FileHash -LiteralPath $exe).Hash -ne $expected -or
+      $expected -ne (Get-Content -LiteralPath "$dir\NYRO.sha256" -Raw).Trim()) {
     throw 'Unexpected NYRO engine'
   }
   return $exe
 }
 
 # Only instrument a private copy. Never attach probes to the normal app or profile.
-function Copy-NYROProbe([string]$root, [string]$dir, [string]$build, [string]$runtime, [string]$probe) {
-  $source = Join-Path $root "dist\NYRO\browser-$build"
-  if ($build -eq '20261221190002') { $source = Join-Path $root 'dist\Foxxz\browser' }
+function Copy-NYROProbe([string]$root, [string]$dir, [string]$build, [string]$probe) {
+  $package = Join-Path $root "dist\source\package-$build"
+  $source = Join-Path $package "browser-$build"
+  $runtime = (Select-String -LiteralPath "$package\engine\platform.ini" -Pattern '^BuildID=(\d{14})$').Matches.Groups[1].Value
   $ini = Get-Content -LiteralPath "$source\application.ini"
-  if ($ini -notcontains "BuildID=$build" -or $ini -notcontains "RuntimeBuildID=$runtime" -or
+  if (!$runtime -or $ini -notcontains "BuildID=$build" -or $ini -notcontains "RuntimeBuildID=$runtime" -or
       (Get-Item -LiteralPath $source).LinkType -or
       (Get-ChildItem -LiteralPath $source -Recurse -Force -Attributes ReparsePoint | Select-Object -First 1)) {
     throw "Invalid or incompatible build $build"

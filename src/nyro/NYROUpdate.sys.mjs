@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 const pendingPref = "nyro.update.pending";
-export const kNYROVersion = "0.1.3a";
+export const kNYROVersion = "0.1.4a";
 const release = /^(\d{1,5}\.\d{1,5}\.\d{1,5})a$/;
 
 function updater() {
@@ -8,6 +8,13 @@ function updater() {
   file.append("browser-" + Services.appinfo.appBuildID);
   file.append("NYROUpdate.exe");
   return file;
+}
+
+function startupChecksEnabled() {
+  const { WindowsRegistry } = ChromeUtils.importESModule("resource://gre/modules/WindowsRegistry.sys.mjs");
+  return WindowsRegistry.readRegKey(
+    Ci.nsIWindowsRegKey.ROOT_KEY_CURRENT_USER, "Software\\NYRO\\Updates", "CheckOnStartup"
+  ) === 1;
 }
 
 function stagedFile(version, token) {
@@ -66,7 +73,7 @@ class UpdateController {
     if (this.#started || win.closed || win.PrivateBrowsingUtils.isWindowPrivate(win) || !this.supported) return;
     this.#started = true;
     this.#initialize();
-    if (this.state.phase === "idle") {
+    if (this.state.phase === "idle" && startupChecksEnabled()) {
       await this.check();
       if (this.state.phase === "failed") this.#set("idle");
     }

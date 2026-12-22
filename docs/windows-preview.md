@@ -1,50 +1,45 @@
 # Windows preview
 
-NYRO packages the Windows x64 runtime from [Zen Desktop 1.27.1b](https://github.com/zen-browser/desktop/tree/74e8945911ee5bbbda32d31e25c6ca128751d024) with Gecko 162.0.1. The installer includes the runtime. Updating a separate Zen installation leaves NYRO unchanged.
+NYRO for Windows x64 builds [Firefox 162.0.1](https://archive.mozilla.org/pub/firefox/releases/162.0.1/source/) with this repository's [Zen-derived](https://github.com/zen-browser/desktop/tree/74e8945911ee5bbbda32d31e25c6ca128751d024) patches and NYRO sources. The previously published 0.1.3a preview used a different packaging process. Keep its artifacts separate.
 
-## Install and update
+## Build locally
 
-Download the Windows x64 setup from [GitHub Releases](https://github.com/NYRO-LAB/NYRO/releases). Setup installs under `%LOCALAPPDATA%\Programs\NYRO` for the current Windows user. It registers a Start menu entry and handlers for HTTP, HTTPS, HTM and HTML. Windows manages the default browser. Close all NYRO windows before installing or updating.
-
-Installed builds check GitHub once when the first regular window starts. You can also use **About NYRO → Check for updates**. Each check requests the latest 30 releases from GitHub without signing in. GitHub receives the connection's IP address. NYRO accepts published `vX.Y.Za` tags with a matching Windows x64 installer and signature.
-
-Choose **Download** in About NYRO to start the transfer. Reopen the window to see progress or cancel. After signature verification, **Restart** closes NYRO, runs Setup silently for the current Windows user and opens the updated browser. The helper verifies the file again before installation. If another profile is running, close it before restarting. Versions through 0.1.2a still open the interactive installer. The executables lack a Windows Authenticode certificate, so Windows may prompt about the publisher.
-
-## Build and run
-
-Install PowerShell 7, Node.js 24 and MinGW with `gcc` and `windres`. The build expects the pinned Zen version at `C:\Program Files\Zen Browser`. Run this from the repository root.
+Use a fresh Git checkout at a short path without spaces on an NTFS volume. Install PowerShell 7, Git, 7-Zip with NSIS support, rustup, and a Windows x64 MinGW-w64 toolchain with gcc and windres. The build also needs the .NET Framework 4 compiler included with Windows. Allow substantial free disk space for the Firefox source and object trees.
 
 ```powershell
-pwsh -File tools/nyro/Build.ps1
+pwsh -NoProfile -File tools/nyro/Source.ps1 -Jobs 8
 ```
 
-The build checks the source hashes and host signature, then creates a local runtime of roughly 320 MiB. Close all windows from previous previews and start **`dist\NYRO\NYRO.exe`**. The executable inside `engine` needs the launcher's application arguments. Use `--profiles` on the outer launcher to open **Profiles & Import**.
+Setup downloads pinned MozillaBuild and Node archives, locked npm and Cargo dependencies, and Rust toolchains into the checkout. Import checks the Firefox source SHA-512, extracts the source, prepares preferences, applies the patch set and imports pinned Mozilla localizations. Configure uses Mozilla's toolchain bootstrap, including compilers and the Windows SDK. Do not substitute an installed browser for build inputs.
 
-Existing previews keep their profile directory under `%APPDATA%\Foxxz`. Zen has a separate profile directory. See the [import guide](../FEATURES.md#profiles-and-import) before moving data.
+Stages can also be run individually using `-Stage Setup`, `Import`, `Check`, `Configure`, `Build` and `Package`, in that order. Import requires a fresh engine directory. Resume a failed build using its stage. Use a fresh checkout after changing the source pins, import process or patches. Check validates selected invariants and cannot detect every stale file.
 
-## Package a release
+The package stage builds Firefox's multilingual package, checks the executable against the compiler output and assembles the NYRO launcher, update helper and UI under `dist\source\package-<BuildID>`. The user profile remains under `%APPDATA%\Foxxz` for compatibility. Use the isolated verification commands below for testing. A new Gecko build needs a clean output directory. Preserve old outputs separately.
 
-Install Inno Setup 7 or supply the path to `ISCC.exe`. The package step selects one application build, its launcher, license and engine. The updater uses the .NET Framework compiler included with Windows.
+## Local installer and signing review
+
+Use Inno Setup 7 to create an unsigned local test installer. Use a unique version and build ID for each public preview. The updater checks a separate, detached signature on the final installer.
 
 ```powershell
-pwsh -File tools/nyro/Package.ps1 -Compiler ISCC.exe
+pwsh -NoProfile -File tools/nyro/PrepareSigning.ps1
+pwsh -NoProfile -File tools/nyro/Package.ps1 -Compiler ISCC.exe
 ```
 
-Only the maintainer can add `-Sign` with the matching Windows user key. The release key is separate from GitHub credentials. Back it up securely before changing computers. The repository contains just the public key. An independent fork needs its own release key and repository endpoints.
+The installer goes to `dist\source\installers`. The second command produces local metadata and SHA-256 inventories under `dist\source\signpath`. Neither command signs, installs or uploads files. See the [code signing policy](code-signing.md), [release checklist](signing-review.md) and [privacy notice](privacy.md).
 
-Publish the resulting setup, its `.sig` and `.sha256` files from `dist\releases` together. The signature covers the project, installer filename and SHA-256 digest. The updater's `--verify-release` option downloads and verifies the current release without starting it.
+Installer registration is per Windows user. Windows manages the default browser. Users can disable the GitHub startup check during setup. Manual update checks stay available in About NYRO.
 
 ## Verification
 
 ```powershell
 pwsh -File tools/nyro/Verify.ps1
 pwsh -File tools/nyro/Verify.ps1 -TestWindow -TestLegacy
-pwsh -File tools/nyro/VerifySessions.ps1 -PreviousBuild 20261221190020 -TestCapture
+pwsh -File tools/nyro/VerifySessions.ps1 -PreviousBuild 20261222180000 -TestCapture
 ```
 
 The first two commands create isolated builds, test profiles, screenshots and reports under `dist`. The window test briefly opens NYRO. Check native transparency and rounded corners in a visible window, since screenshots omit parts of the Windows compositor. The legacy option exercises older profile settings.
 
-The session test needs both builds on disk. Substitute the ID of an older installed preview as needed. Add `-IncludeIntermediate` to test every available build between the two. It checks 24 synthetic cookies across restarts, same-tab navigation and a reload on a loopback server. The capture option uses a simulated camera and microphone. It checks permissions, reselects the camera by device ID and waits for video output.
+The session test needs both builds on disk. Substitute the ID of an older source build with its application inventory as needed. Add `-IncludeIntermediate` to test every available build between the two. It checks 24 synthetic cookies across restarts, same-tab navigation and a reload on a loopback server. The capture option uses a simulated camera and microphone. It checks permissions, reselects the camera by device ID and waits for video output.
 
 ## Memory measurements
 

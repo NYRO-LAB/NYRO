@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MPL-2.0
 #Requires -Version 7.0
-param([string]$Compiler = 'ISCC.exe', [switch]$Sign)
+param([string]$Compiler = 'ISCC.exe')
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot\..\..").Path
 $source = & "$PSScriptRoot\Build.ps1" -Package
@@ -9,11 +9,9 @@ $version = (Get-Item "$source\NYRO.exe").VersionInfo.ProductVersion.Split(' ')[0
 if ($version -cnotmatch '^\d+\.\d+\.\d+a$' -or
     (Get-Item "$source\engine\NYRO.exe").VersionInfo.ProductVersion -ne "$version Preview" -or
     !(Test-Path -LiteralPath "$source\browser-$build\NYROUpdate.exe")) { throw 'Check application versions' }
+& "$PSScriptRoot\PrepareSigning.ps1" -Stage Application
 & $Compiler /Qp "/DReleaseVersion=$version" "/DBuildId=$build" "$PSScriptRoot\NYRO.iss"
 if ($LASTEXITCODE) { throw 'Installer compilation failed' }
-$path = "$root\dist\releases\NYRO-Setup-$version-win64.exe"
-if ($Sign) {
-  & "$PSScriptRoot\Signing.ps1" -Installer $path
-  & "$PSScriptRoot\TestUpdate.ps1" -Installer $path
-}
+$path = "$root\dist\source\installers\NYRO-Setup-$version-win64.exe"
+& "$PSScriptRoot\PrepareSigning.ps1" -Stage Installer
 Write-Output $path

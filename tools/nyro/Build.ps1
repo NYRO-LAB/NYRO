@@ -3,37 +3,20 @@
 param([switch]$TestBuild, [switch]$TestWindow, [switch]$Package)
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
-$root = (Resolve-Path "$PSScriptRoot\..\..").Path
-$runtime = Join-Path $env:ProgramFiles 'Zen Browser'
-$build = (Get-Content -LiteralPath "$PSScriptRoot\application.ini" | Select-String '^BuildID=(\d{14})$').Matches.Groups[1].Value
-$dest = Join-Path $root 'dist\NYRO'
+. "$PSScriptRoot\SourceTools.ps1"
+Test-NYROConfig
+$runtime = "$root\.dotbuild\obj\dist\nyro"
+$ini = [IO.File]::ReadAllText("$PSScriptRoot\application.ini")
+$build = [regex]::Match($ini, '(?m)^BuildID=(\d{14})\r?$').Groups[1].Value
+if (!$build) { throw 'Missing NYRO build ID' }
+$dest = Join-Path $root "dist\source\package-$build"
 if ($TestWindow) { $TestBuild = $true }
-if ($Package) {
-  if ($TestBuild) { throw 'Test builds cannot be packaged' }
-  $dest = Join-Path $root "dist\package-$build"
-}
+if ($Package -and $TestBuild) { throw 'Test builds cannot be packaged' }
 if ($TestBuild) { $dest = Join-Path $root ('dist\check-' + [guid]::NewGuid().ToString('N')) }
-
-# Review chrome and migration interfaces before changing the pinned runtime.
-$hashes = @{
-  'zen.exe' = '2245AED59837823F78178B8663BAFE629A7342BD764CE5EE508D64F1A361BE65'
-  'omni.ja' = 'FA4DBEAACB3D0BCD708AE54CAC8A98581FBF1B9B3EE4BB7334ACA2ECFD9BBB21'
-  'browser\omni.ja' = '1612749095887271DB2BBD309C95130D759B18FF6314BF459823A322C7505393'
-  'xul.dll' = 'A498E9AA0B6D6A870EEDD3DC56270E4349CAD40C2366E1D629E9A88FC671C3D4'
-}
-foreach ($name in $hashes.Keys) {
-  if ((Get-FileHash -LiteralPath "$runtime\$name" -Algorithm SHA256).Hash -ne $hashes[$name]) {
-    throw "Incompatible runtime file $name. Check the upstream version before rebuilding."
-  }
-}
-if ((Get-AuthenticodeSignature -LiteralPath "$runtime\zen.exe").Status -ne 'Valid') {
-  throw 'Runtime signature could not be verified.'
-}
-
+. "$PSScriptRoot\Engine.ps1"
+$runtimeID = Install-NYROEngine $runtime $dest $root
 $app = Join-Path $dest "browser-$build"
 $null = New-Item -ItemType Directory -Force -Path $app
-. "$PSScriptRoot\Engine.ps1"
-Install-NYROEngine $runtime $dest $root
 function Read-Source([string]$name) {
   return [IO.File]::ReadAllText((Join-Path $root $name))
 }
@@ -131,6 +114,14 @@ function Set-NYROArtwork {
   }
 }
 function Set-NYROStrings {
+  $locales = @('en-US') + @(Get-NYROLocales).Code
+  foreach ($lang in $locales) {
+    foreach ($section in 'general','settings','about') {
+      if (!$archive.GetEntry("localization/$lang/browser/zen-$section.ftl")) {
+        throw "Missing $lang/$section bundle. Run the multilingual package stage."
+      }
+    }
+  }
   $names = $archive.Entries.FullName -cmatch '^((chrome/[^/]+/locale/branding/brand\.properties)|(localization/[^/]+/(branding/brand|browser/(preferences/)?zen[^/]*?)\.ftl))$'
   foreach ($name in $names) {
     $before = Read-Entry $name
@@ -148,9 +139,8 @@ function Set-NYROStrings {
         Write-Entry $name ($parts[0] + $parts[1])
         continue
       }
-      if ($section -eq 'settings') {
-        $after = $parts[0]
-      }
+      # Gecko strips Fluent comments when packaging, so split the source bundle.
+      $after = $parts[0]
       $additions = $parts[1]
     }
     if ($name -eq "localization/en-US/browser/zen-general.ftl") {
@@ -174,7 +164,9 @@ if (Test-Path -LiteralPath $packed) {
   catch { throw 'Close NYRO before replacing the application archive.' }
 }
 Copy-Item -LiteralPath "$runtime\browser\omni.ja" -Destination $packed -Force
-Copy-Item -LiteralPath "$PSScriptRoot\application.ini" -Destination $app -Force
+$revision = git -C $root rev-parse HEAD
+if ($LASTEXITCODE -or $revision -cnotmatch '^[a-f0-9]{40}$') { throw 'Missing source revision' }
+[IO.File]::WriteAllText("$app\application.ini", $ini.Replace('@RUNTIME_ID@', $runtimeID).Replace('@REVISION@', $revision))
 Copy-Item -LiteralPath "$root\LICENSE" -Destination $dest -Force
 $iconPath = "$app\chrome\icons\default"
 $null = New-Item -ItemType Directory -Force -Path $iconPath
@@ -230,9 +222,7 @@ try {
   $start = $utility.IndexOf("function openAboutDialog() {")
   $end = $utility.IndexOf("function openReferralsPage()", $start)
   $old = $utility.Substring($start, $end - $start)
-  if (!$old.Contains('"centerscreen,dependent"')) { throw "Unexpected About window features" }
-  $new = $old.Replace('"centerscreen,dependent"', '"centerscreen,dependent,dialog=no,resizable=no,minimizable=no"')
-  Write-Entry $overlay ($utility.Replace($old, $new))
+  if (!$old.Contains('"centerscreen,dependent,dialog=no,resizable=no,minimizable=no"')) { throw "Missing NYRO About patch" }
   Write-Entry ($windows + 'zen-about.js') (Read-Source 'src/zen/about/zen-about.js')
   Write-Entry 'modules/NYROUpdate.sys.mjs' (Read-Source 'src/nyro/NYROUpdate.sys.mjs')
   Write-Entry ($windows + 'settings/ZenSettingsWindow.mjs') (Read-Source 'src/zen/settings/ZenSettingsWindow.mjs')
@@ -263,7 +253,7 @@ try {
     Write-Entry ($base + "nyro/layout-$layout.svg") (Read-Source "src/nyro/layout-$layout.svg")
   }
   foreach ($old in 'single-toolbar','multiple-toolbar','collapsed') {
-    $archive.GetEntry($base + "zen-images/layouts/$old.png")?.Delete()
+    $null = $archive.GetEntry($base + "zen-images/layouts/$old.png")?.Delete()
   }
   Write-Entry ($base + "nyro/caption-glyphs.svg") (Read-Source "src/nyro/caption-glyphs.svg")
   Write-Entry ($base + "nyro/NYRO-outline.svg") (Read-Source "src/nyro/NYRO-outline.svg")
@@ -403,7 +393,8 @@ try {
   Write-Entry ($base + 'ZenStartup.mjs') $startup
   Write-Entry ($base + 'nyro/Windows.mjs') (Read-Source 'src/nyro/Windows.mjs')
   Write-Entry ($base + 'nyro/Profiles.mjs') $profiles
-  $archive.GetEntry($base + 'zen-styles/zen-library.css').Delete()
+  $library = $archive.GetEntry($base + 'zen-styles/zen-library.css')
+  if ($library) { $library.Delete() }
   Write-Entry ($base + 'nyro/NYROImport.mjs') $module
   $file = 'defaults/preferences/firefox-branding.js'
   Write-Entry $file ((Read-Entry $file) + (Get-NYRODefaults))
@@ -411,22 +402,5 @@ try {
   Set-NYROArtwork
 } finally { $archive.Dispose() }
 
-Push-Location $PSScriptRoot
-try {
-  $object = "$dest\launcher.res"
-  & windres.exe -I "$root\src\nyro" -O coff launcher.rc $object
-  if ($LASTEXITCODE) { throw 'Resource compiler failed' }
-  $flags = @('-std=c17','-municode','-mwindows','-Os','-s','-Wall','-Wextra','-Werror','-static','-Wl,--nxcompat,--dynamicbase,--high-entropy-va')
-  if ($TestBuild) { $flags += '-DNYRO_TEST' }
-  if ($TestWindow) { $flags += '-DNYRO_WINDOW_CHECK' }
-  $flags += '-DNYRO_BUILD=L"' + $build + '"'
-  & gcc.exe @flags launcher.c $object -lshell32 -o "$dest\NYRO.exe"
-  if ($LASTEXITCODE) { throw 'Launcher compilation failed' }
-  [IO.File]::Delete($object)
-} finally { Pop-Location }
-if ($TestBuild) {
-  $null = New-Item -ItemType Directory -Path "$dest\profile"
-}
-& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 /reference:System.Web.Extensions.dll /reference:System.Windows.Forms.dll "/resource:$PSScriptRoot\release-public.xml,release-public.xml" "/win32icon:$root\src\nyro\nyro.ico" "/out:$app\NYROUpdate.exe" "$PSScriptRoot\Updater.cs"
-if ($LASTEXITCODE) { throw 'Update utility compilation failed' }
+& "$PSScriptRoot\CompileHelpers.ps1" -Destination $dest -RuntimeID $runtimeID -TestBuild:$TestBuild -TestWindow:$TestWindow
 Write-Output $dest

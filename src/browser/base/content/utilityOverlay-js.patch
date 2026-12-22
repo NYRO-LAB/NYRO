@@ -10,7 +10,7 @@ index 3b8782f6fc..46e112091e 100644
  });
  
  ChromeUtils.defineLazyGetter(this, "ReferrerInfo", () =>
-@@ -417,8 +418,8 @@ function openAboutDialog() {
+@@ -417,14 +418,18 @@ function openAboutDialog() {
    var features = "chrome,";
    if (AppConstants.platform == "win") {
 -    features += "centerscreen,dependent";
@@ -19,8 +19,6 @@ index 3b8782f6fc..46e112091e 100644
      features += "centerscreen,resizable=no,minimizable=no";
    } else {
      features += "centerscreen,dependent,dialog=no";
-   }
-@@ -428,7 +429,11 @@ function openAboutDialog() {
    }
  
    var win = BrowserWindowTracker.getTopWindow() || window;
