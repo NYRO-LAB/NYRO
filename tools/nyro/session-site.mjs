@@ -67,8 +67,7 @@ site.listen(0, "127.0.0.1");
 await once(site, "listening");
 try {
   const exe = process.argv[3];
-  if (![path.join(process.env.ProgramFiles, "Zen Browser", "zen.exe"),
-        path.resolve(profile, "../../NYRO/engine/NYRO.exe")].includes(exe)) {
+  if (exe !== path.resolve(profile, `../../source/package-${build}/engine/NYRO.exe`)) {
     throw new Error("Unexpected session engine");
   }
   const app = path.join(path.dirname(profile), "browser-" + build, "application.ini");
