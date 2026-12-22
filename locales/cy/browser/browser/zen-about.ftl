@@ -74,3 +74,6 @@ nyro-about-copied = Wedi copïo
 nyro-about-firefox = Fersiwn Firefox
 nyro-about-updates = Diweddariadau
 nyro-about-manual = Â llaw yn unig
+nyro-about-download = Llwytho i lawr
+nyro-about-verifying = Yn gwirio’r llofnod…
+nyro-about-update-error = Methodd y diweddariad

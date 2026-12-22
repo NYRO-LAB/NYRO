@@ -74,3 +74,6 @@ nyro-about-copied = Đã sao chép
 nyro-about-firefox = Phiên bản Firefox
 nyro-about-updates = Bản cập nhật
 nyro-about-manual = Chỉ thủ công
+nyro-about-download = Tải xuống
+nyro-about-verifying = Đang xác minh chữ ký…
+nyro-about-update-error = Cập nhật thất bại

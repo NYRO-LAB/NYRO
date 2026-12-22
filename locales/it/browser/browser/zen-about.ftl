@@ -74,3 +74,6 @@ nyro-about-copied = Copiato
 nyro-about-firefox = Versione di Firefox
 nyro-about-updates = Aggiornamenti
 nyro-about-manual = Solo manuali
+nyro-about-download = Scarica
+nyro-about-verifying = Verifica della firma…
+nyro-about-update-error = Aggiornamento non riuscito

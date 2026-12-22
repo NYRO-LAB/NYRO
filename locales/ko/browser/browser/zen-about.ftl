@@ -74,3 +74,6 @@ nyro-about-copied = 복사됨
 nyro-about-firefox = Firefox 버전
 nyro-about-updates = 업데이트
 nyro-about-manual = 수동으로만
+nyro-about-download = 다운로드
+nyro-about-verifying = 서명 확인 중…
+nyro-about-update-error = 업데이트 실패

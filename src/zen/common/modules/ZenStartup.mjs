@@ -175,6 +175,13 @@ class ZenStartup {
       this.isReady = true;
       this.#initialized.resolve();
       releaseEmptyStartup(window);
+      if (Services.env.get("NYRO_REGISTERED") === "1") {
+        window.gBrowserInit.idleTasksFinished.promise.then(() => {
+          if (window.closed) return;
+          const { NYROUpdate } = ChromeUtils.importESModule("resource:///modules/NYROUpdate.sys.mjs");
+          return NYROUpdate.onStartup(window);
+        }).catch(console.error);
+      }
       if (Services.env.get("NYRO_OPEN_PROFILES") === "1") {
         Services.env.set("NYRO_OPEN_PROFILES", "");
         const { ZenSettings } = ChromeUtils.importESModule(

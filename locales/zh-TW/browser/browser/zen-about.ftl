@@ -74,3 +74,6 @@ nyro-about-copied = 已複製
 nyro-about-firefox = Firefox 版本
 nyro-about-updates = 更新
 nyro-about-manual = 僅手動更新
+nyro-about-download = 下載
+nyro-about-verifying = 正在驗證簽章…
+nyro-about-update-error = 更新失敗

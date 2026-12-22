@@ -74,3 +74,6 @@ nyro-about-copied = Nukopijuota
 nyro-about-firefox = „Firefox“ versija
 nyro-about-updates = Naujinimai
 nyro-about-manual = Tik rankiniu būdu
+nyro-about-download = Atsisiųsti
+nyro-about-verifying = Tikrinamas parašas…
+nyro-about-update-error = Atnaujinti nepavyko

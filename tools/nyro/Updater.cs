@@ -11,16 +11,17 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
+using Microsoft.Win32;
 
 [assembly: AssemblyTitle("NYRO Update")]
 [assembly: AssemblyProduct("NYRO")]
-[assembly: AssemblyVersion("0.1.2.0")]
+[assembly: AssemblyVersion("0.1.3.0")]
 
 internal static class Updater {
     const string Repo = "NYRO-LAB/NYRO";
     const string Endpoint = "https://api.github.com/repos/" + Repo + "/releases?per_page=30";
     const string Title = "NYRO Update";
-    internal static readonly Version Current = new Version("0.1.2");
+    internal static readonly Version Current = new Version("0.1.3");
     static readonly bool German = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "de";
     static string Local(string en, string de) { return German ? de : en; }
     internal static string Name(Version version) { return "NYRO-Setup-" + version + "a-win64.exe"; }
@@ -49,7 +50,7 @@ internal static class Updater {
         return best;
     }
 
-    static void Download(string address, Stream output, int limit) {
+    static void Download(string address, Stream output, int limit, bool progress = false) {
         var url = new Uri(address);
         for (int i = 0; i < 4; i++) {
             if (url.Scheme != "https" || !url.IsDefaultPort || url.UserInfo.Length != 0 ||
@@ -68,14 +69,23 @@ internal static class Updater {
                 }
                 if (response.StatusCode != HttpStatusCode.OK || response.ContentLength > limit)
                     throw new InvalidDataException();
+                var elapsed = Stopwatch.StartNew();
+                long total = response.ContentLength;
+                if (progress) Console.WriteLine("progress 0 " + total);
                 var buffer = new byte[65536];
                 using (var stream = response.GetResponseStream()) {
                     int count;
                     while ((count = stream.Read(buffer, 0, buffer.Length)) > 0) {
                         if (output.Length + count > limit) throw new InvalidDataException();
                         output.Write(buffer, 0, count);
+                        if (progress && elapsed.ElapsedMilliseconds >= 125) {
+                            Console.WriteLine("progress " + output.Length + " " + total);
+                            elapsed.Restart();
+                        }
                     }
                 }
+                if (total >= 0 && output.Length != total) throw new EndOfStreamException();
+                if (progress) Console.WriteLine("progress " + output.Length + " " + output.Length);
                 return;
             }
         }
@@ -100,61 +110,127 @@ internal static class Updater {
         }
     }
 
-    static void Fetch(Version version, bool verifyOnly) {
+    internal static string StagedFile(Version version, string token) {
+        if (!Regex.IsMatch(token, @"\A[a-f0-9]{32}\z")) throw new InvalidDataException();
+        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                            "NYRO", "Updates", token, Name(version));
+    }
+
+    static void RemoveStage(string path) {
+        File.Delete(path);
+        File.Delete(path + ".sig");
+        Directory.Delete(Path.GetDirectoryName(path));
+    }
+
+    static void Fetch(Version version, string token, bool verifyOnly) {
         string name = Name(version);
         string url = "https://github.com/" + Repo + "/releases/download/v" + version + "a/" + name;
+        string path = StagedFile(version, token);
         var sig = Read(url + ".sig", 384);
-        string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                                     "NYRO", "Updates", Guid.NewGuid().ToString("N"));
+        if (sig.Length != 384) throw new InvalidDataException();
+        string folder = Path.GetDirectoryName(path);
+        if (Directory.Exists(folder)) throw new IOException();
         Directory.CreateDirectory(folder);
-        string path = Path.Combine(folder, name);
+        bool keep = false;
         try {
             using (var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-                Download(url, file, 512 * 1024 * 1024);
-            using (var file = File.OpenRead(path)) {
+                Download(url, file, 512 * 1024 * 1024, true);
+            Console.WriteLine("verifying");
+            using (var file = File.OpenRead(path))
                 if (!Verify(file, name, sig)) throw new CryptographicException("Invalid NYRO release signature");
-                if (verifyOnly) return;
-                if (version <= Current) throw new InvalidDataException();
-                if (MessageBox.Show(Local("Signature verified. Close NYRO, then click OK to start setup.",
-                    "Signatur geprüft. Schließe NYRO und klicke dann auf OK, um das Setup zu starten."),
-                    Title, MessageBoxButtons.OKCancel, MessageBoxIcon.Information) != DialogResult.OK) return;
-                using (var setup = Process.Start(new ProcessStartInfo(path) {
-                    UseShellExecute = false, WorkingDirectory = folder
-                })) setup.WaitForExit();
+            if (!verifyOnly) {
+                using (var proof = new FileStream(path + ".sig", FileMode.CreateNew, FileAccess.Write))
+                    proof.Write(sig, 0, sig.Length);
+                keep = true;
+                Console.WriteLine("ready");
             }
         } finally {
-            File.Delete(path);
-            Directory.Delete(folder);
+            if (!keep) RemoveStage(path);
         }
+    }
+
+    internal static Version Target(string value) {
+        Version version;
+        if (!Regex.IsMatch(value, @"\A\d{1,5}\.\d{1,5}\.\d{1,5}\z") ||
+            !Version.TryParse(value, out version) || version.ToString() != value || version <= Current)
+            throw new InvalidDataException();
+        return version;
+    }
+
+    internal const string SilentOptions = "/CURRENTUSER /SP- /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /NOCLOSEAPPLICATIONS /NORESTARTAPPLICATIONS";
+
+    static void Apply(Version version, string token, int parent) {
+        string path = StagedFile(version, token);
+        string root = Directory.GetParent(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)).FullName;
+        string launcher = Path.Combine(root, "NYRO.exe");
+        string engine = Path.Combine(root, "engine", "NYRO.exe");
+        var installed = Registry.GetValue(@"HKEY_CURRENT_USER\Software\Clients\StartMenuInternet\NYRO",
+                                          "InstallPath", null) as string;
+        if (!String.Equals(root, installed, StringComparison.OrdinalIgnoreCase) || parent <= 0)
+            throw new InvalidOperationException();
+        Process browser = null;
+        try { browser = Process.GetProcessById(parent); }
+        catch (ArgumentException) { } // Shutdown may already have completed.
+        using (browser) {
+            if (browser != null && !browser.HasExited && !browser.WaitForExit(90000))
+                throw new TimeoutException();
+        }
+        foreach (var other in Process.GetProcessesByName("NYRO")) {
+            using (other) {
+                if (!other.HasExited && String.Equals(other.MainModule.FileName, engine, StringComparison.OrdinalIgnoreCase)
+                    && !other.WaitForExit(3000)) throw new InvalidOperationException();
+            }
+        }
+        if (FileVersionInfo.GetVersionInfo(launcher).ProductVersion != Current + "a Preview")
+            throw new InvalidOperationException();
+        using (var file = File.OpenRead(path)) {
+            if (new FileInfo(path + ".sig").Length != 384 ||
+                !Verify(file, Name(version), File.ReadAllBytes(path + ".sig")))
+                throw new CryptographicException();
+            using (var setup = Process.Start(new ProcessStartInfo(path, SilentOptions) {
+                UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(path)
+            })) {
+                setup.WaitForExit();
+                if (setup.ExitCode != 0 || FileVersionInfo.GetVersionInfo(launcher).ProductVersion != version + "a Preview")
+                    throw new InvalidOperationException();
+            }
+        }
+        Process.Start(new ProcessStartInfo(launcher) { UseShellExecute = false, WorkingDirectory = root }).Dispose();
+        try { RemoveStage(path); }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
     }
 
     [STAThread]
     static int Main(string[] args) {
-        bool probe = args.Length == 1 && (args[0] == "--check" || args[0] == "--verify-release");
-        if (args.Length != 0 && !probe) return 2;
+        bool apply = args.Length == 4 && args[0] == "--apply";
         try {
             ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-            Version latest = Latest(Encoding.UTF8.GetString(Read(Endpoint, 2 * 1024 * 1024)));
-            if (probe) {
-                Console.WriteLine(latest == null ? "No published builds" : latest + "a");
-                if (args[0] == "--verify-release") {
-                    if (latest == null || latest != Current) return 3;
-                    Fetch(latest, true);
-                    Console.WriteLine("Verified " + Name(latest));
+            if (apply) {
+                bool first;
+                using (var guard = new System.Threading.Mutex(true, @"Local\NYRO.Browser.Update", out first)) {
+                    if (!first) return 4;
+                    Apply(Target(args[1]), args[2], Int32.Parse(args[3], CultureInfo.InvariantCulture));
                 }
-            } else if (latest == null || latest <= Current) {
-                MessageBox.Show(Local("No newer NYRO release is available.", "Keine neuere NYRO-Version verfügbar."),
-                    Title, MessageBoxButtons.OK, MessageBoxIcon.Information);
-            } else if (MessageBox.Show("NYRO " + latest + "a\n\n" + Local("Download the installer from GitHub?",
-                "Installer von GitHub herunterladen?"), Title, MessageBoxButtons.YesNo,
-                MessageBoxIcon.Question) == DialogResult.Yes) {
-                Fetch(latest, false);
+                return 0;
+            }
+            if (args.Length == 3 && args[0] == "--stage") {
+                Fetch(Target(args[1]), args[2], false);
+                return 0;
+            }
+            if (args.Length != 1 || (args[0] != "--check" && args[0] != "--verify-release")) return 2;
+            Version latest = Latest(Encoding.UTF8.GetString(Read(Endpoint, 2 * 1024 * 1024)));
+            Console.WriteLine(latest == null ? "No published builds" : latest + "a");
+            if (args[0] == "--verify-release") {
+                if (latest == null || latest != Current) return 3;
+                Fetch(latest, Guid.NewGuid().ToString("N"), true);
+                Console.WriteLine("Verified " + Name(latest));
             }
             return 0;
         } catch (Exception ex) {
-            if (probe) Console.Error.WriteLine(ex.GetType().Name + ": " + ex.Message);
-            else MessageBox.Show(Local("Could not check or verify the update. Please try again later.",
-                "Das Update konnte nicht abgerufen oder überprüft werden. Versuche es später erneut."),
+            if (!apply) Console.Error.WriteLine(ex.GetType().Name + ": " + ex.Message);
+            else MessageBox.Show(Local("Update failed. Close all NYRO windows and try again.",
+                "Update fehlgeschlagen. Schließe alle NYRO-Fenster und versuche es erneut."),
                 Title, MessageBoxButtons.OK, MessageBoxIcon.Error);
             return 1;
         }

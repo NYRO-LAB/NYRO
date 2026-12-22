@@ -74,3 +74,6 @@ nyro-about-copied = คัดลอกแล้ว
 nyro-about-firefox = เวอร์ชัน Firefox
 nyro-about-updates = การอัปเดต
 nyro-about-manual = ด้วยตนเองเท่านั้น
+nyro-about-download = ดาวน์โหลด
+nyro-about-verifying = กำลังตรวจสอบลายเซ็น…
+nyro-about-update-error = อัปเดตไม่สำเร็จ

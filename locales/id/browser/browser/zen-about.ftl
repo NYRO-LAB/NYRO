@@ -74,3 +74,6 @@ nyro-about-copied = Disalin
 nyro-about-firefox = Versi Firefox
 nyro-about-updates = Pembaruan
 nyro-about-manual = Hanya manual
+nyro-about-download = Unduh
+nyro-about-verifying = Memverifikasi tanda tangan…
+nyro-about-update-error = Pembaruan gagal

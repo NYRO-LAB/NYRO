@@ -74,3 +74,6 @@ nyro-about-copied = コピーしました
 nyro-about-firefox = Firefox のバージョン
 nyro-about-updates = 更新
 nyro-about-manual = 手動のみ
+nyro-about-download = ダウンロード
+nyro-about-verifying = 署名を検証しています…
+nyro-about-update-error = 更新に失敗しました

@@ -74,3 +74,6 @@ nyro-about-copied = Afritað
 nyro-about-firefox = Útgáfa Firefox
 nyro-about-updates = Uppfærslur
 nyro-about-manual = Aðeins handvirkt
+nyro-about-download = Sækja
+nyro-about-verifying = Staðfesti undirritun…
+nyro-about-update-error = Uppfærsla mistókst

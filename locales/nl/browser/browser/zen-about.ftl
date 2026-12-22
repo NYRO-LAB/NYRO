@@ -74,3 +74,6 @@ nyro-about-copied = Gekopieerd
 nyro-about-firefox = Firefox-versie
 nyro-about-updates = Updates
 nyro-about-manual = Alleen handmatig
+nyro-about-download = Downloaden
+nyro-about-verifying = Handtekening controleren…
+nyro-about-update-error = Update mislukt

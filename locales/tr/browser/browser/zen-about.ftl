@@ -74,3 +74,6 @@ nyro-about-copied = Kopyalandı
 nyro-about-firefox = Firefox sürümü
 nyro-about-updates = Güncellemeler
 nyro-about-manual = Yalnızca elle
+nyro-about-download = İndir
+nyro-about-verifying = İmza doğrulanıyor…
+nyro-about-update-error = Güncelleme başarısız oldu

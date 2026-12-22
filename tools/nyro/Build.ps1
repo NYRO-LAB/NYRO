@@ -234,6 +234,7 @@ try {
   $new = $old.Replace('"centerscreen,dependent"', '"centerscreen,dependent,dialog=no,resizable=no,minimizable=no"')
   Write-Entry $overlay ($utility.Replace($old, $new))
   Write-Entry ($windows + 'zen-about.js') (Read-Source 'src/zen/about/zen-about.js')
+  Write-Entry 'modules/NYROUpdate.sys.mjs' (Read-Source 'src/nyro/NYROUpdate.sys.mjs')
   Write-Entry ($windows + 'settings/ZenSettingsWindow.mjs') (Read-Source 'src/zen/settings/ZenSettingsWindow.mjs')
   foreach ($section in "General","Advanced","Appearance","Filter","Links","Language","Search","Shortcuts") {
     Write-Entry ($windows + "settings/sections/ZenSettings$section.mjs") (Read-Source "src/zen/settings/sections/ZenSettings$section.mjs")

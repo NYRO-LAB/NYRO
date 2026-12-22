@@ -30,6 +30,7 @@
     <html:link rel="stylesheet" href="chrome://browser/content/zen-styles/zen-about.css"/>
     <html:link rel="localization" href="branding/brand.ftl"/>
     <html:link rel="localization" href="browser/browser.ftl"/>
+    <html:link rel="localization" href="browser/aboutDialog.ftl"/>
     <html:link rel="localization" href="browser/zen-about.ftl"/>
     <html:link rel="localization" href="browser/zen-settings.ftl"/>
   </linkset>
@@ -64,9 +65,15 @@
           <html:dt data-l10n-id="nyro-about-firefox"/>
           <html:dd id="zen-about-firefox-version"/>
         </html:div>
-        <html:div>
-          <html:dt data-l10n-id="nyro-about-updates"/>
-          <html:dd><html:button id="nyro-check-update" type="button" data-l10n-id="nyro-about-manual"/></html:dd>
+        <html:div id="nyro-update-row">
+          <html:dt><html:span id="nyro-update-label" data-l10n-id="nyro-about-updates"/></html:dt>
+          <html:dd>
+            <html:span id="nyro-update-status" role="status"/>
+            <html:button id="nyro-check-update" type="button" data-l10n-id="nyro-about-manual"/>
+          </html:dd>
+          <html:dd id="nyro-progress-wrap" hidden="hidden">
+            <html:progress id="nyro-update-progress" aria-labelledby="nyro-update-label" aria-describedby="nyro-update-status"/>
+          </html:dd>
         </html:div>
       </html:dl>
 

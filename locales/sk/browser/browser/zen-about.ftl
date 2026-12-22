@@ -74,3 +74,6 @@ nyro-about-copied = Skopírované
 nyro-about-firefox = Verzia Firefoxu
 nyro-about-updates = Aktualizácie
 nyro-about-manual = Iba manuálne
+nyro-about-download = Stiahnuť
+nyro-about-verifying = Overuje sa podpis…
+nyro-about-update-error = Aktualizácia zlyhala

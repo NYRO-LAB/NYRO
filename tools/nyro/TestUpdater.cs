@@ -14,6 +14,21 @@ internal static class UpdateTests {
     }
 
     public static void Main(string[] args) {
+        var next = new Version(Updater.Current.Major, Updater.Current.Minor, Updater.Current.Build + 1);
+        Check(Updater.Target(next.ToString()) == next);
+        foreach (var target in new[] { "0.0.0", "1.02.3", "1.2.3.4", "../setup", "1.2.3a", Updater.Current.ToString() }) {
+            bool invalid = false;
+            try { Updater.Target(target); }
+            catch (InvalidDataException) { invalid = true; }
+            Check(invalid);
+        }
+        Check(Updater.StagedFile(next, new string('a', 32)).EndsWith(Updater.Name(next)));
+        bool rejected = false;
+        try { Updater.StagedFile(next, "../"); }
+        catch (InvalidDataException) { rejected = true; }
+        Check(rejected);
+        foreach (var option in new[] { "/VERYSILENT", "/NORESTART", "/NOCLOSEAPPLICATIONS", "/CURRENTUSER" })
+            Check(Updater.SilentOptions.Contains(option));
         var list = "[" + Release("0.1.10", false) + "," + Release("0.1.2", false) + "," +
                    Release("0.1.11", true) + "," + Release("0.1.12", false).Replace(".sig", ".tmp") + "]";
         Check(Updater.Latest("[]") == null);

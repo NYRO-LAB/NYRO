@@ -74,3 +74,6 @@ nyro-about-copied = Másolva
 nyro-about-firefox = Firefox-verzió
 nyro-about-updates = Frissítések
 nyro-about-manual = Csak kézzel
+nyro-about-download = Letöltés
+nyro-about-verifying = Aláírás ellenőrzése…
+nyro-about-update-error = A frissítés sikertelen

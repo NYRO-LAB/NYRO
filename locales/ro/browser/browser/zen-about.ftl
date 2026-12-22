@@ -74,3 +74,6 @@ nyro-about-copied = Copiat
 nyro-about-firefox = Versiunea Firefox
 nyro-about-updates = Actualizări
 nyro-about-manual = Doar manual
+nyro-about-download = Descarcă
+nyro-about-verifying = Se verifică semnătura…
+nyro-about-update-error = Actualizarea a eșuat

@@ -6,7 +6,9 @@ NYRO packages the Windows x64 runtime from [Zen Desktop 1.27.1b](https://github.
 
 Download the Windows x64 setup from [GitHub Releases](https://github.com/NYRO-LAB/NYRO/releases). Setup installs under `%LOCALAPPDATA%\Programs\NYRO` for the current Windows user. It registers a Start menu entry and handlers for HTTP, HTTPS, HTM and HTML. Windows manages the default browser. Close all NYRO windows before installing or updating.
 
-Choose **About NYRO → Check for updates** to check the latest 30 GitHub releases. This preview accepts published `vX.Y.Za` tags with a matching Windows x64 installer and signature. It asks before downloading, verifies the installer against the release key and asks again before opening Setup. There is no background polling. The executables lack a Windows Authenticode certificate, so Windows may prompt about the publisher.
+Installed builds check GitHub once when the first regular window starts. You can also use **About NYRO → Check for updates**. Each check requests the latest 30 releases from GitHub without signing in. GitHub receives the connection's IP address. NYRO accepts published `vX.Y.Za` tags with a matching Windows x64 installer and signature.
+
+Choose **Download** in About NYRO to start the transfer. Reopen the window to see progress or cancel. After signature verification, **Restart** closes NYRO, runs Setup silently for the current Windows user and opens the updated browser. The helper verifies the file again before installation. If another profile is running, close it before restarting. Versions through 0.1.2a still open the interactive installer. The executables lack a Windows Authenticode certificate, so Windows may prompt about the publisher.
 
 ## Build and run
 

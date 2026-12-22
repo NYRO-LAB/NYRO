@@ -407,8 +407,29 @@ gZenStartup.promiseInitialized.then(async () => {
       buttons, text: content.textContent.trim().replace(/\s+/g, " "),
     };
     await capture(about, "about.png");
+    const renderUpdate = (phase, data) => about.zenAboutDialog.renderUpdate({ phase, ...data });
+    const updateButton = info.getElementById("nyro-check-update");
+    const bar = info.getElementById("nyro-update-progress");
+    renderUpdate("downloading", { version: "0.1.4", loaded: 63379658, total: 158449143 });
+    await capture(about, "update-progress.png");
+    check(bar.value === 63379658 && bar.max === 158449143 && bar.getBoundingClientRect().width > 250 &&
+      info.getElementById("nyro-update-status").textContent.includes("63,4 / 158,4 MB · 40 %") &&
+      updateButton.textContent === "Abbrechen" && content.scrollHeight <= content.clientHeight + 1,
+      "visible update download progress");
+    renderUpdate("downloading", { version: "0.1.4", loaded: 400000, total: -1 });
+    check(!bar.hasAttribute("value") && info.getElementById("nyro-update-status").textContent === "0,4 MB",
+      "unknown update length");
+    renderUpdate("verifying", { version: "0.1.4" });
+    await delay(80);
+    check(updateButton.hidden && info.getElementById("nyro-update-status").textContent.includes("Signatur"),
+      "update signature check");
+    renderUpdate("ready", { version: "0.1.4" });
+    await delay(90);
+    check(bar.parentElement.hidden && updateButton.textContent === "Neu starten", "restart update action");
+    renderUpdate("idle");
+    await delay(90);
     check(info.documentElement.getAttribute("title") === "Über NYRO" &&
-      info.getElementById("zen-about-version-text").textContent.includes("0.1.2a") &&
+      info.getElementById("zen-about-version-text").textContent.includes("0.1.3a") &&
       info.getElementById("nyro-check-update").textContent.includes("Updates suchen") &&
       info.querySelector('#zen-about-community a[href="https://github.com/NYRO-LAB/NYRO"]')?.textContent === "NYRO" &&
       info.querySelector('#zen-about-community a[href="https://github.com/zen-browser/desktop"]')?.textContent === "Zen Browser" &&

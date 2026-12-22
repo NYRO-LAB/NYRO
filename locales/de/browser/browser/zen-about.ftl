@@ -22,3 +22,6 @@ nyro-about-copied = Kopiert
 nyro-about-firefox = Firefox-Basis
 nyro-about-updates = Updates
 nyro-about-manual = Nur manuell
+nyro-about-download = Herunterladen
+nyro-about-verifying = Signatur wird geprüft…
+nyro-about-update-error = Update fehlgeschlagen

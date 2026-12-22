@@ -74,3 +74,6 @@ nyro-about-copied = הועתק
 nyro-about-firefox = גרסת Firefox
 nyro-about-updates = עדכונים
 nyro-about-manual = ידניים בלבד
+nyro-about-download = הורדה
+nyro-about-verifying = החתימה נבדקת…
+nyro-about-update-error = העדכון נכשל

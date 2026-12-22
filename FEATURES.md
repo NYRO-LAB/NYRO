@@ -53,7 +53,7 @@ Content processes start on demand. The 384 MiB budget per process applies to dec
 
 The per-user installer registers NYRO for HTTP, HTTPS, HTM and HTML. Choose **Settings → General → Make NYRO default** to open Windows default apps. Setup leaves your current default in place.
 
-Use **About NYRO → Check for updates** to check GitHub Releases. You decide when to download and install an update. NYRO verifies the installer against a pinned release key. Windows may show an unknown publisher warning because the preview does not have an Authenticode certificate.
+Installed builds check GitHub Releases once at startup and when you select **About NYRO → Check for updates**. An available update opens a notification. You control the download and can follow its progress in About NYRO. NYRO checks the signature before offering **Restart** and again before running Setup silently. Windows may show an unknown publisher warning because the preview lacks an Authenticode certificate.
 
 ## Known issues and longer-term work
 

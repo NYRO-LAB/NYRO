@@ -74,3 +74,6 @@ nyro-about-copied = Kopiert
 nyro-about-firefox = Firefox-versjon
 nyro-about-updates = Oppdateringar
 nyro-about-manual = Berre manuelt
+nyro-about-download = Last ned
+nyro-about-verifying = Kontrollerer signatur…
+nyro-about-update-error = Oppdateringa mislykkast

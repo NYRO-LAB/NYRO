@@ -74,3 +74,6 @@ nyro-about-copied = کپی شد
 nyro-about-firefox = نسخهٔ Firefox
 nyro-about-updates = به‌روزرسانی‌ها
 nyro-about-manual = فقط دستی
+nyro-about-download = بارگیری
+nyro-about-verifying = در حال تأیید امضا…
+nyro-about-update-error = به‌روزرسانی ناموفق بود

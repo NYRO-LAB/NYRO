@@ -181,6 +181,48 @@
   & > div + div dt::before { mask-image: url("chrome://browser/skin/zen-icons/downloads.svg"); }
   & dd { text-align: end; color: var(--about-subtle); }
 }
+#nyro-about-details > #nyro-update-row {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 7px 10px;
+  font-variant-numeric: tabular-nums;
+  & dd:not([hidden]) {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+  }
+  & [hidden], & #nyro-update-status:empty { display: none; }
+  & #nyro-progress-wrap { grid-column: 1 / -1; }
+  & #nyro-update-progress {
+    appearance: none;
+    display: block;
+    width: 100%;
+    height: 5px;
+    border: 0;
+    border-radius: 999px;
+    overflow: hidden;
+    background: var(--about-line);
+    &::-moz-progress-bar {
+      background: var(--about-accent);
+      border-radius: inherit;
+      @media (forced-colors: active) { background: Highlight; }
+    }
+    &:indeterminate::-moz-progress-bar {
+      width: 34%;
+      @media (prefers-reduced-motion: no-preference) {
+        animation: nyro-update-pending 1s ease-in-out infinite alternate;
+      }
+    }
+  }
+}
+@keyframes nyro-update-pending { to { transform: translateX(194%); } }
+#nyro-about-card:has(#nyro-progress-wrap:not([hidden])) #nyro-about-product { margin-bottom: 12px; }
+#nyro-update-row[data-phase="downloading"] #nyro-update-status {
+  direction: ltr;
+  font-size: 12px;
+}
 #nyro-check-update {
   appearance: none;
   background: none;

@@ -5,6 +5,62 @@ import test from "node:test";
 import { runInNewContext } from "node:vm";
 import { layoutFrom, mergeSidebar, profileLabel, sidebarFrom, themeFrom } from "../../src/nyro/NYROImport.mjs";
 import { parseProfileIndex } from "../../src/nyro/Profiles.mjs";
+import { readUpdateLines, updateProgress } from "../../src/nyro/NYROUpdate.sys.mjs";
+
+test("Updater handles split progress messages, unknown totals and signed completion", async () => {
+  const chunks = ["progre", "ss 15 -1\r", "\nprogress 70 100\r\nverify", "ing\nready", ""];
+  const lines = [];
+  await readUpdateLines({ readString: () => chunks.shift() }, line => lines.push(line));
+  assert.deepEqual(lines, ["progress 15 -1", "progress 70 100", "verifying", "ready"]);
+  assert.deepEqual(updateProgress(lines[0]), { loaded: 15, total: -1 });
+  assert.deepEqual(updateProgress(lines[1]), { loaded: 70, total: 100 });
+  for (const bad of ["progress -1 15", "progress 30 10", "progress 0 536870913", "ready"]) {
+    assert.throws(() => updateProgress(bad));
+  }
+});
+
+test("Startup checks once across windows, skips private windows and waits for download consent", async t => {
+  const { NYROUpdate } = await import("../../src/nyro/NYROUpdate.sys.mjs?startup-test");
+  const requests = [];
+  const notifications = [];
+  const win = {
+    PrivateBrowsingUtils: { isWindowPrivate: target => !!target.private },
+    gBrowser: { selectedBrowser: {} },
+    PopupNotifications: { show: (...args) => notifications.push(args) },
+  };
+  const mock = {
+    Services: {
+      appinfo: { OS: "WINNT" },
+      dirsvc: { get: () => ({ parent: { parent: { append() {}, exists: () => true } } }) },
+      wm: { getMostRecentWindow: () => win },
+      prefs: { getStringPref: () => "" },
+      vc: { compare: () => 1 },
+    },
+    Ci: {},
+    Localization: class {
+      formatMessages() {
+        return [{ attributes: [{ name: "label", value: "Update available" }] }, { value: "About NYRO" }];
+      }
+    },
+    ChromeUtils: {
+      importESModule: () => ({ Subprocess: { call(options) {
+        requests.push(options.arguments);
+        const output = ["0.1.12a\r\n", ""];
+        return { stdout: { readString: () => output.shift() }, wait: () => ({ exitCode: 0 }) };
+      } } }),
+    },
+  };
+  Object.assign(globalThis, mock);
+  t.after(() => { for (const key of Object.keys(mock)) delete globalThis[key]; });
+  await NYROUpdate.onStartup({ ...win, private: true });
+  assert.equal(requests.length, 0);
+  await Promise.all([NYROUpdate.onStartup(win), NYROUpdate.onStartup(win)]);
+  await NYROUpdate.onStartup(win);
+  assert.deepEqual(requests, [["--check"]]);
+  assert.equal(notifications.length, 1);
+  assert.match(notifications[0][2], /Update available · NYRO 0\.1\.12a/);
+  assert.equal(NYROUpdate.state.phase, "available");
+});
 
 const source = path => readFileSync(new URL("../../" + path, import.meta.url), "utf8");
 
@@ -130,7 +186,7 @@ test("NYRO messages, attributes and variables match in every interface language"
 test("About matches the launcher and has all labels in every locale", () => {
   const version = source("tools/nyro/launcher.rc").match(/"ProductVersion", "([\d.]+a) Preview"/)[1];
   const about = source("src/zen/about/zen-about.js");
-  assert.equal(about.match(/const kNYROVersion = "([\d.]+a)"/)[1], version);
+  assert.equal(source("src/nyro/NYROUpdate.sys.mjs").match(/const kNYROVersion = "([\d.]+a)"/)[1], version);
   assert.ok(source("tools/nyro/Updater.cs").includes('new Version("' + version.slice(0, -1) + '")'));
   const numeric = version.slice(0, -1) + ".0";
   assert.ok(source("tools/nyro/Updater.cs").includes('AssemblyVersion("' + numeric + '")'));

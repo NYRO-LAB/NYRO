@@ -74,3 +74,6 @@ nyro-about-copied = Cóipeáilte
 nyro-about-firefox = Leagan Firefox
 nyro-about-updates = Nuashonruithe
 nyro-about-manual = De láimh amháin
+nyro-about-download = Íoslódáil
+nyro-about-verifying = Síniú á fhíorú…
+nyro-about-update-error = Theip ar an nuashonrú
