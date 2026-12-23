@@ -3,7 +3,8 @@
 param(
   [Parameter(Mandatory)][ValidatePattern('^\d{14}$')][string]$PreviousBuild,
   [switch]$IncludeIntermediate,
-  [switch]$TestCapture
+  [switch]$TestCapture,
+  [switch]$Optimized
 )
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot\..\..").Path
@@ -36,7 +37,7 @@ try {
   $run = 0
   foreach ($build in ($builds | ForEach-Object { $_; $_ })) {
     $run++
-    $exe = Get-NYROProbeEngine $root $build
+    $exe = Get-NYROProbeEngine $root $build -Optimized:$Optimized
     if ($TestCapture -and $build -eq $current) { $env:NYRO_TEST_FAKE_CAMERA = $profile }
     & node "$PSScriptRoot\session-site.mjs" $build $exe
     if ($LASTEXITCODE) { throw "Session probe did not exit in $dir" }

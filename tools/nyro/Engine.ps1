@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MPL-2.0
-function Install-NYROEngine([string]$source, [string]$destination, [string]$root) {
-  $dist = "$root\.dotbuild\obj\dist"
+function Install-NYROEngine([string]$source, [string]$destination, [string]$root,
+                            [ValidateSet('obj','o-both')][string]$ObjectDir='obj') {
+  $dist = "$root\.dotbuild\$ObjectDir\dist"
   if ($source -ne "$dist\nyro" -or (Get-Item -LiteralPath $source).LinkType -or
       (Get-ChildItem -LiteralPath $source -Force -Recurse -Attributes ReparsePoint | Select-Object -First 1)) {
     throw 'Expected a local mach package without links'

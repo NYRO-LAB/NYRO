@@ -16,6 +16,19 @@ Stages can also be run individually using `-Stage Setup`, `Import`, `Check`, `Co
 
 The package stage builds Firefox's multilingual package, checks the executable against the compiler output and assembles the NYRO launcher, update helper and UI under `dist\source\package-<BuildID>`. The user profile remains under `%APPDATA%\Foxxz` for compatibility. Use the isolated verification commands below for testing. A new Gecko build needs a clean output directory. Preserve old outputs separately.
 
+## PGO and ThinLTO
+
+The optimized Windows preview uses the `both` build from `tools/nyro/performance`. On a fresh checkout, build the standard package first. Compile the instrumented engine with `Compile.ps1 -Variant train`, run `Train.ps1` once with its offline test pages, then build with `Compile.ps1 -Variant both`. Keep the same training profile for comparisons. The build scripts expect each compiler log in `.dotbuild/perf/<variant>.log`.
+
+With the optimized engine built, run the following from the repository root.
+
+```powershell
+pwsh -NoProfile -File tools/nyro/Source.ps1 -Stage Package -Optimized
+pwsh -NoProfile -File tools/nyro/Verify.ps1 -Optimized
+```
+
+The standalone test launcher under `dist\local\NYRO-<BuildID>` uses its own profile. To build the installer, add `-Optimized` to the Package.ps1 command below. It uses the regular launcher and the same optimized engine. If a standard package already occupies `dist\source\package-<BuildID>`, archive it separately before packaging the optimized version. Keep older preview packages and their inventories for `VerifySessions.ps1 -Optimized -PreviousBuild <BuildID>`.
+
 ## Local installer and signing review
 
 Use Inno Setup 7 to create an unsigned local test installer. Use a unique version and build ID for each public preview. The updater checks a separate, detached signature on the final installer.

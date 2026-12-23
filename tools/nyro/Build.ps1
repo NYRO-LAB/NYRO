@@ -1,20 +1,23 @@
 # SPDX-License-Identifier: MPL-2.0
 #Requires -Version 7.0
-param([switch]$TestBuild, [switch]$TestWindow, [switch]$Package)
+param([switch]$TestBuild, [switch]$TestWindow, [switch]$Package, [switch]$Optimized)
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 . "$PSScriptRoot\SourceTools.ps1"
-Test-NYROConfig
-$runtime = "$root\.dotbuild\obj\dist\nyro"
+$objectDir = if ($Optimized) { 'o-both' } else { 'obj' }
+Test-NYROConfig $objectDir
+$runtime = "$root\.dotbuild\$objectDir\dist\nyro"
 $ini = [IO.File]::ReadAllText("$PSScriptRoot\application.ini")
 $build = [regex]::Match($ini, '(?m)^BuildID=(\d{14})\r?$').Groups[1].Value
 if (!$build) { throw 'Missing NYRO build ID' }
 $dest = Join-Path $root "dist\source\package-$build"
+$isolated = $Optimized -and !$Package
+if ($isolated) { $dest = Join-Path $root "dist\local\NYRO-$build" }
 if ($TestWindow) { $TestBuild = $true }
 if ($Package -and $TestBuild) { throw 'Test builds cannot be packaged' }
 if ($TestBuild) { $dest = Join-Path $root ('dist\check-' + [guid]::NewGuid().ToString('N')) }
 . "$PSScriptRoot\Engine.ps1"
-$runtimeID = Install-NYROEngine $runtime $dest $root
+$runtimeID = Install-NYROEngine $runtime $dest $root $objectDir
 $app = Join-Path $dest "browser-$build"
 $null = New-Item -ItemType Directory -Force -Path $app
 function Read-Source([string]$name) {
@@ -402,5 +405,5 @@ try {
   Set-NYROArtwork
 } finally { $archive.Dispose() }
 
-& "$PSScriptRoot\CompileHelpers.ps1" -Destination $dest -RuntimeID $runtimeID -TestBuild:$TestBuild -TestWindow:$TestWindow
+& "$PSScriptRoot\CompileHelpers.ps1" -Destination $dest -RuntimeID $runtimeID -TestBuild:$TestBuild -TestWindow:$TestWindow -Isolated:($isolated -and !$TestBuild)
 Write-Output $dest

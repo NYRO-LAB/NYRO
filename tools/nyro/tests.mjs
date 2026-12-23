@@ -76,6 +76,129 @@ test("Startup checks once across windows, skips private windows and waits for do
 
 const source = path => readFileSync(new URL("../../" + path, import.meta.url), "utf8");
 
+function idleWindow(starting = false) {
+  const win = new EventTarget();
+  const tab = { hasAttribute: () => false };
+  const page = { currentURI: { spec: "about:newtab" } };
+  const timers = new Map();
+  const idle = new Set();
+  const calls = [];
+  const windows = [win];
+  let now = 0;
+  Object.assign(win, {
+    gBrowserInit: { idleTasksFinished: { promise: Promise.resolve() } },
+    gBrowser: { selectedTab: tab, selectedBrowser: page, tabs: [tab], tabContainer: new EventTarget() },
+    document: { getElementById: () => null }, AbortController,
+    setTimeout(task, delay) { timers.set(task, now + delay); return task; },
+    clearTimeout(task) { timers.delete(task); },
+    requestIdleCallback(task) { idle.add(task); return task; },
+    cancelIdleCallback(task) { idle.delete(task); },
+  });
+  const context = {
+    win, Date: { now: () => now },
+    Services: {
+      startup: { getStartupInfo: () => starting ? { process: { getTime: () => 0 } } : {} },
+      wm: { getEnumerator: () => windows, getMostRecentWindow: () => null },
+    },
+    Cc: { "@mozilla.org/memory-reporter-manager;1": {
+      getService: () => ({ minimizeMemoryUsage() { calls.push("minimize"); } }),
+    } },
+    Ci: {},
+  };
+  runInNewContext(source("src/nyro/Windows.mjs").replaceAll("export ", "") + "\nwatchIdleMemory(win);", context);
+  return {
+    win, page, calls, windows, timers, idle,
+    close(detail = {}, placeholder = false) {
+      const target = win.gBrowser.tabContainer;
+      target.hasAttribute = name => placeholder && name === "zen-empty-tab";
+      target.dispatchEvent(Object.assign(new Event("TabClose"), { detail }));
+    },
+    advance(delay) {
+      now += delay;
+      for (const [task, at] of timers) {
+        if (at <= now) { timers.delete(task); task(); }
+      }
+    },
+    runIdle() { for (const task of idle) { idle.delete(task); task(); } },
+  };
+}
+
+test("A burst of tab closures has one idle cleanup and a cooldown", () => {
+  const lab = idleWindow();
+  lab.close({ adoptedBy: {} });
+  lab.close({}, true);
+  assert.equal(lab.timers.size, 0);
+  lab.close();
+  lab.advance(15000);
+  lab.close();
+  lab.advance(19000);
+  assert.equal(lab.idle.size, 0);
+  lab.advance(1000);
+  assert.deepEqual(lab.calls, []);
+  lab.runIdle();
+  assert.deepEqual(lab.calls, ["minimize"]);
+  lab.close();
+  assert.equal(lab.timers.size, 0);
+  lab.advance(120000);
+  lab.close();
+  assert.equal(lab.timers.size, 1);
+});
+
+test("Input and new tabs cancel cleanup even after the timer expires", () => {
+  for (const type of ["TabOpen", "keydown", "pointerdown", "wheel", "input", "unload"]) {
+    const lab = idleWindow();
+    lab.close();
+    lab.advance(20000);
+    lab.win.dispatchEvent(new Event(type));
+    lab.runIdle();
+    assert.deepEqual(lab.calls, [], type);
+  }
+});
+
+test("Startup waits for restore and cannot race a later close", async () => {
+  const lab = idleWindow(true);
+  lab.page.currentURI.spec = "about:blank";
+  assert.equal(lab.timers.size, 0);
+  await Promise.resolve();
+  lab.advance(15000);
+  lab.runIdle();
+  assert.deepEqual(lab.calls, ["minimize"]);
+  const duringRestore = idleWindow(true);
+  duringRestore.page.currentURI.spec = "about:blank";
+  duringRestore.close();
+  await Promise.resolve();
+  duringRestore.advance(15000);
+  duringRestore.runIdle();
+  assert.deepEqual(duringRestore.calls, []);
+  duringRestore.win.dispatchEvent(new Event("pointerdown"));
+  duringRestore.advance(10000);
+  duringRestore.runIdle();
+  assert.deepEqual(duringRestore.calls, []);
+});
+
+test("The idle check protects live pages, other windows, media, pending tabs and navigation history", () => {
+  for (const change of [
+    lab => lab.page.currentURI.spec = "https://example.org",
+    lab => lab.win.gBrowser.tabs.push({ hasAttribute: () => false }),
+    lab => lab.win.gZenWorkspaces = { allStoredTabs: [{ hasAttribute: () => false }] },
+    lab => lab.win.document.getElementById = () => ({ hasAttribute: name => name === "progress" }),
+    lab => lab.windows.push({}),
+    lab => lab.win.closed = true,
+    lab => lab.page.userTypedValue = "input",
+    lab => lab.page.canGoBack = true,
+    lab => lab.page.canGoForward = true,
+    ...["soundplaying", "sharing", "busy", "pending"].map(name =>
+      lab => lab.win.gBrowser.selectedTab.hasAttribute = value => value === name),
+  ]) {
+    const lab = idleWindow();
+    lab.close();
+    lab.advance(20000);
+    change(lab);
+    lab.runIdle();
+    assert.deepEqual(lab.calls, []);
+  }
+});
+
 test("Only approved layout preferences are accepted", () => {
   const valid = 'user_pref("zen.tabs.vertical.right-side", true);';
   const text = [
@@ -196,12 +319,17 @@ test("NYRO messages, attributes and variables match in every interface language"
 });
 
 test("About matches the launcher and has all labels in every locale", () => {
-  const version = source("tools/nyro/launcher.rc").match(/"ProductVersion", "([\d.]+a) Preview"/)[1];
+  const launcher = source("tools/nyro/launcher.rc");
+  const version = launcher.match(/"ProductVersion", "([\d.]+a) Preview"/)[1];
   const about = source("src/zen/about/zen-about.js");
   assert.equal(source("src/nyro/NYROUpdate.sys.mjs").match(/const kNYROVersion = "([\d.]+a)"/)[1], version);
   assert.ok(source("tools/nyro/Updater.cs").includes('new Version("' + version.slice(0, -1) + '")'));
   const numeric = version.slice(0, -1) + ".0";
+  assert.ok(launcher.includes("FILEVERSION " + numeric.replaceAll(".", ",")));
+  assert.ok(launcher.includes("PRODUCTVERSION " + numeric.replaceAll(".", ",")));
+  assert.ok(launcher.includes('"FileVersion", "' + version.slice(0, -1) + '"'));
   assert.ok(source("tools/nyro/Updater.cs").includes('AssemblyVersion("' + numeric + '")'));
+  assert.ok(source("tools/nyro/Updater.cs").includes('AssemblyInformationalVersion("' + version + ' Preview")'));
   const setup = source("tools/nyro/NYRO.iss");
   assert.ok(setup.includes("VersionInfoVersion=" + numeric));
   assert.ok(setup.includes("VersionInfoProductVersion=" + numeric));

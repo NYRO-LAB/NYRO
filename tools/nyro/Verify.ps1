@@ -1,13 +1,14 @@
 # SPDX-License-Identifier: MPL-2.0
 #Requires -Version 7.0
-param([switch]$TestWindow, [switch]$TestLegacy)
+param([switch]$TestWindow, [switch]$TestLegacy, [switch]$Optimized)
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot\..\..").Path
 & node --check "$PSScriptRoot\smoke.mjs"
 if ($LASTEXITCODE) { throw 'Invalid smoke test' }
 & node --test "$PSScriptRoot\tests.mjs"
 if ($LASTEXITCODE) { throw 'Unit tests failed' }
-$dir = & "$PSScriptRoot\Build.ps1" -TestBuild -TestWindow:$TestWindow
+$objectDir = if ($Optimized) { 'o-both' } else { 'obj' }
+$dir = & "$PSScriptRoot\Build.ps1" -TestBuild -TestWindow:$TestWindow -Optimized:$Optimized
 Write-Host $dir
 $mock = Join-Path $dir 'mock-appdata'
 $null = New-Item -ItemType Directory -Path "$mock\Foxxz\Profiles\Test" -Force
@@ -76,7 +77,7 @@ $info = (Get-Item -LiteralPath $exe).VersionInfo
 if (!$workers.Count -or ($workers | Where-Object { $_.ExecutablePath -ne $exe }) -or
     $info.ProductName -cne 'NYRO' -or $info.CompanyName -cne 'NYRO-LAB' -or
     $info.OriginalFilename -ine 'nyro.exe' -or
-    (Get-FileHash -LiteralPath $exe).Hash -ne (Get-FileHash -LiteralPath "$root\.dotbuild\obj\dist\bin\nyro.exe").Hash) {
+    (Get-FileHash -LiteralPath $exe).Hash -ne (Get-FileHash -LiteralPath "$root\.dotbuild\$objectDir\dist\bin\nyro.exe").Hash) {
   $workers | Format-Table Name, ProcessId, ParentProcessId, ExecutablePath | Out-String | Write-Host
   throw "Windows process identity check failed in $dir"
 }

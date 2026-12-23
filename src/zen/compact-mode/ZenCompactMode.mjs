@@ -89,6 +89,7 @@ window.gZenCompactModeManager = {
 
   init() {
     this.addMouseActions();
+    this._watchPushResize();
 
     const tabIsRightObserver = this._updateSidebarIsOnRight.bind(this);
     Services.prefs.addObserver(
@@ -209,6 +210,53 @@ window.gZenCompactModeManager = {
 
   get sidebar() {
     return gNavToolbox;
+  },
+
+  _watchPushResize() {
+    const sidebar = this.sidebar;
+    let active;
+    const reset = event => {
+      if (!active) return;
+      if (event?.type === "TabSelect" && gBrowser.selectedBrowser.parentElement === active) return;
+      window.removeEventListener("TabSelect", reset);
+      active.removeAttribute("nyro-resizing");
+      active.style.removeProperty("--nyro-resize-step");
+      active.style.removeProperty("--nyro-resize-target");
+      active = null;
+    };
+    const onTransition = event => {
+      if (event.target !== sidebar || !["margin-left", "margin-right"].includes(event.propertyName)) return;
+      reset();
+      if (event.type !== "transitionrun" || !document.documentElement.hasAttribute("nyro-push")) return;
+      const browser = gBrowser.selectedBrowser;
+      const stack = browser?.parentElement;
+      if (!browser?.isRemoteBrowser || browser.browsingContext?.inRDMPane ||
+          !stack?.classList.contains("browserStack") ||
+          !["http", "https", "file"].includes(browser.currentURI?.scheme) ||
+          stack.closest("[zen-split], .zen-glance-overlay, [zen-browser-toolbar]")) return;
+
+      const animation = sidebar.getAnimations().find(a => a.transitionProperty === event.propertyName);
+      if (!animation) return;
+      const key = event.propertyName === "margin-left" ? "marginLeft" : "marginRight";
+      const [from, to] = animation.effect.getKeyframes().map(frame => parseFloat(frame[key]));
+      const distance = Math.abs(to - from);
+      const width = stack.getBoundingClientRect().width;
+      if (Math.abs(width - browser.clientWidth) > 1) return;
+      const target = width + parseFloat(getComputedStyle(sidebar)[key]) - to;
+      const narrow = Math.min(width, target);
+      if (!(distance >= 32 && narrow >= 480)) return;
+
+      // Round the layout width around the final size. Half a step is at most 1.5%.
+      const steps = Math.ceil(distance / Math.min(36, narrow * .03));
+      stack.style.setProperty("--nyro-resize-step", distance / steps + "px");
+      stack.style.setProperty("--nyro-resize-target", target + "px");
+      stack.setAttribute("nyro-resizing", "true");
+      active = stack;
+      window.addEventListener("TabSelect", reset);
+    };
+    for (const type of ["transitionrun", "transitionend", "transitioncancel"]) {
+      sidebar.addEventListener(type, onTransition);
+    }
   },
 
   addHasPolyfillObserver() {

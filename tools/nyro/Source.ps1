@@ -3,7 +3,8 @@
 param(
   [ValidateSet('All','Setup','Import','Check','Configure','Build','Package')]
   [string]$Stage = 'All',
-  [ValidateRange(1,64)][int]$Jobs = 8
+  [ValidateRange(1,64)][int]$Jobs = 8,
+  [switch]$Optimized
 )
 
 . "$PSScriptRoot\SourceTools.ps1"
@@ -71,6 +72,9 @@ function Test-NYROSource {
 
 Push-Location -LiteralPath $root
 try {
+  if ($Optimized -and $Stage -ne 'Package') {
+    throw 'Build the optimized engine with performance\Compile.ps1 -Variant both, then use -Stage Package -Optimized'
+  }
   if ($Stage -in 'Setup','All') { Initialize-NYROBuildTools }
   if ($Stage -eq 'Setup') { return }
   Set-NYROBuildEnvironment
@@ -79,11 +83,29 @@ try {
   Test-NYROSource
   if ($Stage -in 'Configure','All') { Invoke-NYROMach configure; Test-NYROConfig }
   if ($Stage -in 'Build','All') { Invoke-NYROMach build -j $Jobs }
-  if ($Stage -in 'Build','Package','All') { Test-NYROConfig }
+  if ($Optimized) {
+    Test-NYROConfig 'o-both'
+    $env:MOZCONFIG = (Resolve-Path "$work\perf\both.mozconfig").Path.Replace('\','/')
+    $env:MOZ_SOURCE_CHANGESET = (Select-String -LiteralPath "$work\o-both\dist\bin\platform.ini" -Pattern '^SourceStamp=([a-f0-9]{40})$').Matches.Groups[1].Value
+    $env:CARGO_NET_OFFLINE = 'true'
+    $env:UV_OFFLINE = '1'
+    $env:MOZ_DISABLE_NONLOCAL_CONNECTIONS = '1'
+    $exe = "$work\o-both\dist\bin\nyro.exe"
+    $expected = "$(Get-NYRORelease)a Preview"
+    if ((Get-Item -LiteralPath $exe).VersionInfo.ProductVersion -cne $expected) {
+      Set-NYROBranding
+      # Gecko's resource rule does not track changes to module.ver.
+      $resource = "$root/engine/config/create_rc.py".Replace('\','/')
+      & "$work\state\mozmake\mozmake.exe" -C "$work\o-both\browser\app" -W $resource -j $Jobs '../../dist/bin/nyro.exe'
+      if ($LASTEXITCODE -or (Get-Item -LiteralPath $exe).VersionInfo.ProductVersion -cne $expected) {
+        throw 'Failed to rebuild the native NYRO version resource'
+      }
+    }
+  } elseif ($Stage -in 'Build','Package','All') { Test-NYROConfig }
   if ($Stage -in 'Package','All') {
-    Invoke-NYROMach package
+    if (!$Optimized) { Invoke-NYROMach package }
     $languages = @(Get-NYROLocales).Code
     Invoke-NYROMach package-multi-locale --locales @languages
-    & "$PSScriptRoot\Build.ps1"
+    & "$PSScriptRoot\Build.ps1" -Optimized:$Optimized
   }
 } finally { Pop-Location }

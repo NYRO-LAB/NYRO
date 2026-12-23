@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MPL-2.0
 #Requires -Version 7.0
-param([ValidateSet('Plan','Application','Installer')][string]$Stage = 'Plan')
+param([ValidateSet('Plan','Application','Installer')][string]$Stage = 'Plan', [switch]$Optimized)
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $root = (Resolve-Path "$PSScriptRoot\..\..").Path
@@ -39,8 +39,9 @@ $package = "$base\package-$build"
 $inputs = if ($Stage -eq 'Installer') { "$base\installers" } else { $package }
 $groups = if ($Stage -eq 'Installer') { @('Installer') } else { @('Application','Engine') }
 if ($Stage -eq 'Application') {
+  $objectDir = if ($Optimized) { 'o-both' } else { 'obj' }
   $hash = (Get-FileHash -LiteralPath "$package\engine\NYRO.exe").Hash
-  if ($hash -ne (Get-FileHash -LiteralPath "$root\.dotbuild\obj\dist\bin\nyro.exe").Hash -or
+  if ($hash -ne (Get-FileHash -LiteralPath "$root\.dotbuild\$objectDir\dist\bin\nyro.exe").Hash -or
       $hash -ne (Get-Content -LiteralPath "$package\engine\NYRO.sha256" -Raw).Trim()) {
     throw 'Engine hash mismatch'
   }

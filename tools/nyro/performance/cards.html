@@ -1,0 +1,39 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Loading</title>
+<style>
+  body { margin: 3%; font: 16px system-ui; background: #22232a; color: #eee }
+  main { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit,minmax(210px,1fr)) }
+  article { padding: 14px; border-radius: 12px; box-shadow: 0 2px 6px #0005; background: #fff1 }
+  svg { display: block; width: 100%; margin-top: 6px }
+  article.active { background: #647498 }
+</style>
+<main></main>
+<script>
+  const id = Number(location.hash.slice(1));
+  const main = document.querySelector("main");
+  const count = 320 + id * 12;
+  const start = performance.now();
+  for (let i=0; i<count; i++) {
+    const card = document.createElement("article");
+    const bars = Array.from({length: 12}, (_, j) =>
+      '<rect width="7" x="' + j * 10 + '" y="0" height="' + (6 + (i*3+j*5+id)%41) + '"/>');
+    card.innerHTML = '<strong>Series ' + i + '</strong> — week ' + id +
+      '<svg viewBox="0 0 120 48" fill="hsl(' + (i*11)%360 + ' 64% 74%)">' + bars.join('') + '</svg>';
+    main.appendChild(card);
+  }
+  let sum = 0;
+  for (let pass=0; pass<10; pass++) {
+    for (let i=0; i<count; i+=3) {
+      main.children[i].classList.toggle("active");
+      main.children[i].style.paddingLeft = (9 + pass) + "px";
+    }
+    sum += main.offsetHeight;
+  }
+  const done = performance.now();
+  scrollTo(0, id*420);
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (sum > 0) document.title = "series-" + id + "-" + Math.round((done-start)*10);
+  }));
+</script>

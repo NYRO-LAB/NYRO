@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: MPL-2.0
-function Get-NYROProbeEngine([string]$root, [string]$build) {
+function Get-NYROProbeEngine([string]$root, [string]$build, [switch]$Optimized) {
   if ($build -notmatch '^\d{14}$') { throw 'Invalid build ID' }
   $dir = Join-Path $root "dist\source\package-$build\engine"
   $exe = Join-Path $dir 'NYRO.exe'
   if (Select-String -LiteralPath "$PSScriptRoot\application.ini" -Pattern "^BuildID=$build$" -Quiet) {
-    $expected = (Get-FileHash -LiteralPath "$root\.dotbuild\obj\dist\bin\nyro.exe").Hash
+    $objectDir = if ($Optimized) { 'o-both' } else { 'obj' }
+    $expected = (Get-FileHash -LiteralPath "$root\.dotbuild\$objectDir\dist\bin\nyro.exe").Hash
   } else {
     $inventory = Get-Content -LiteralPath "$root\dist\source\signpath\$build\Application.json" -Raw | ConvertFrom-Json
     if ($inventory.build -ne $build) { throw 'Mismatched build inventory' }

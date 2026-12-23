@@ -1,21 +1,73 @@
 // SPDX-License-Identifier: MPL-2.0
-// Wait for session restore before reclaiming memory in an empty window.
-export function releaseEmptyStartup(win) {
+const quietPeriod = 20_000;
+const cooldown = 120_000;
+let lastCleanup = -Infinity;
+
+function releaseIfEmpty(win, startup) {
+  if (win.closed || Date.now() - lastCleanup < cooldown) return;
+  const browser = win.gBrowser;
+  const tab = browser?.selectedTab;
+  const page = browser?.selectedBrowser;
+  const url = page?.currentURI?.spec;
+  if (!["about:blank", "about:newtab", "about:home"].includes(url)) return;
+  if (startup && (browser.tabs.length !== 1 || url !== "about:blank")) return;
+  // Memory pressure also evicts the back/forward cache.
+  if (page.canGoBack || page.canGoForward) return;
+  if (!tab || tab.closing || tab.hasAttribute("busy") || tab.hasAttribute("pending") ||
+      tab.hasAttribute("soundplaying") || tab.hasAttribute("sharing") || page.userTypedValue ||
+      win.gURLBar?.view?.isOpen || win.document.fullscreenElement ||
+      win.document.getElementById("downloads-button")?.hasAttribute("progress") ||
+      Services.wm.getMostRecentWindow("Zen:Settings") ||
+      Array.from(Services.wm.getEnumerator("navigator:browser")).length !== 1) return;
+  // gBrowser.tabs covers only the selected workspace.
+  for (const other of win.gZenWorkspaces?.allStoredTabs ?? browser.tabs) {
+    if (other !== tab && !other.hasAttribute("zen-empty-tab")) return;
+  }
+  lastCleanup = Date.now();
+  const manager = Cc["@mozilla.org/memory-reporter-manager;1"].getService(Ci.nsIMemoryReporterManager);
+  manager.minimizeMemoryUsage(() => {});
+}
+
+export function watchIdleMemory(win) {
+  let pending, timer, idle;
+  let closedTab = false;
+  function clearSchedule() {
+    win.clearTimeout(timer);
+    if (idle !== undefined) win.cancelIdleCallback(idle);
+    idle = undefined;
+  }
+  function cancel() {
+    pending?.abort();
+    pending = null;
+    clearSchedule();
+  }
+  function schedule(startup) {
+    if (Date.now() - lastCleanup < cooldown) return;
+    if (!pending) {
+      pending = new win.AbortController();
+      const options = { capture: true, passive: true, signal: pending.signal };
+      for (const type of ["TabOpen", "keydown", "pointerdown", "wheel", "input", "unload"]) {
+        win.addEventListener(type, cancel, options);
+      }
+    } else {
+      clearSchedule();
+    }
+    timer = win.setTimeout(() => {
+      idle = win.requestIdleCallback(() => {
+        cancel();
+        releaseIfEmpty(win, startup);
+      });
+    }, startup ? 15000 : quietPeriod);
+  }
+  win.gBrowser.tabContainer.addEventListener("TabClose", event => {
+    if (event.detail?.adoptedBy || event.target.hasAttribute("zen-empty-tab")) return;
+    closedTab = true;
+    schedule(false);
+  });
   const started = Services.startup.getStartupInfo().process;
   if (!started || Date.now() - started.getTime() > 10000) return;
   win.gBrowserInit.idleTasksFinished.promise.then(() => {
-    if (win.closed) return;
-    win.setTimeout(() => win.requestIdleCallback(() => {
-      const browser = win.gBrowser;
-      if (win.closed || !browser || browser.tabs.length !== 1 ||
-          browser.selectedTab.hasAttribute("busy") || browser.selectedTab.hasAttribute("pending") ||
-          browser.selectedBrowser.currentURI?.spec !== "about:blank" ||
-          browser.selectedBrowser.canGoBack || browser.selectedBrowser.canGoForward ||
-          Services.wm.getMostRecentWindow("Zen:Settings") ||
-          Array.from(Services.wm.getEnumerator("navigator:browser")).length !== 1) return;
-      const manager = Cc["@mozilla.org/memory-reporter-manager;1"].getService(Ci.nsIMemoryReporterManager);
-      manager.minimizeMemoryUsage(() => {});
-    }), 15000);
+    if (!win.closed && !closedTab) schedule(true);
   });
 }
 

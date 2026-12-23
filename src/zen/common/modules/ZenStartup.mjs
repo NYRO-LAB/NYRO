@@ -3,7 +3,7 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import { installExtensionMenu } from "chrome://browser/content/nyro/Toolbar.mjs";
-import { applyWindowBrand, releaseEmptyStartup, watchWindowGlass } from "chrome://browser/content/nyro/Windows.mjs";
+import { applyWindowBrand, watchIdleMemory, watchWindowGlass } from "chrome://browser/content/nyro/Windows.mjs";
 import checkForZenUpdates, {
   createWindowUpdateAnimation,
   playWindowSweepAnimation,
@@ -174,7 +174,7 @@ class ZenStartup {
       }
       this.isReady = true;
       this.#initialized.resolve();
-      releaseEmptyStartup(window);
+      watchIdleMemory(window);
       if (Services.env.get("NYRO_REGISTERED") === "1") {
         window.gBrowserInit.idleTasksFinished.promise.then(() => {
           if (window.closed) return;

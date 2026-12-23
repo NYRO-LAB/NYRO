@@ -6,7 +6,7 @@
 #include <shobjidl.h>
 #include <wctype.h>
 #include "open-target.h"
-#ifndef NYRO_TEST
+#if !defined(NYRO_TEST) && !defined(NYRO_LOCAL)
 #include "previous-profile.h"
 #endif
 
@@ -56,16 +56,16 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, PWSTR args, int show
   }
   if (FAILED(StringCchPrintfW(command, ARRAYSIZE(command),
       L"\"%ls\" -app \"%ls\\browser-" NYRO_BUILD L"\\application.ini\""
-#ifdef NYRO_TEST
-#ifndef NYRO_WINDOW_CHECK
-      L" -headless"
+#if defined(NYRO_TEST) && !defined(NYRO_WINDOW_CHECK)
+      L" -headless -offline"
 #endif
+#if defined(NYRO_TEST) || defined(NYRO_LOCAL)
       L" -no-remote -profile \"%ls\\profile\""
 #endif
       , exe, dir, dir))) {
     return fail(L"Programmpfad zu lang.");
   }
-#ifndef NYRO_TEST
+#if !defined(NYRO_TEST) && !defined(NYRO_LOCAL)
   wchar_t profile[MAX_PATH], data[MAX_PATH];
   BOOL adopt = SUCCEEDED(SHGetFolderPathW(NULL, CSIDL_APPDATA, NULL, 0, data)) &&
                previousProfile(dir, data, profile, ARRAYSIZE(profile));

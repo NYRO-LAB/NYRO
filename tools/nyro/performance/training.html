@@ -1,0 +1,32 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Loading</title>
+<style>
+body { max-width: 860px; margin: auto; font: 18px/1.6 system-ui }
+header { position: sticky; top: 0; background: white; padding: 16px }
+p { padding: 10px 24px; border-radius: 10px; background: #edf2ff }
+</style>
+<header><input placeholder="Find an article"></header>
+<section></section>
+<script>
+const list = document.querySelector("section");
+const query = document.querySelector("input");
+for (let i=0; i<180; i++) {
+  const row = document.createElement("p");
+  row.innerHTML = "<b>Article " + i + "</b> &nbsp;" + "A local page with short stories, search and scrolling. ".repeat(4);
+  list.appendChild(row);
+}
+async function run() {
+  for (const text of ["", "2", "23", "", "1", ""]) {
+    query.value = text;
+    for (const row of list.children) row.hidden = !row.firstChild.textContent.includes(text);
+    for (const y of [0, 340, 820, 1620]) {
+      scrollTo(0, y);
+      await new Promise(resolve => requestAnimationFrame(resolve));
+    }
+  }
+  document.title = "trained";
+}
+run();
+</script>

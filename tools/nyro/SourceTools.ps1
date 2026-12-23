@@ -70,9 +70,16 @@ function Set-NYROReporting {
   [IO.File]::WriteAllText($path, $config)
 }
 
-function Test-NYROConfig {
-  $flags = Get-Content -LiteralPath "$work\obj\config\autoconf.mk"
-  $header = Get-Content -LiteralPath "$work\obj\mozilla-config.h"
+function Test-NYROConfig([ValidateSet('obj','o-both')][string]$ObjectDir='obj') {
+  $flags = Get-Content -LiteralPath "$work\$ObjectDir\config\autoconf.mk"
+  $header = Get-Content -LiteralPath "$work\$ObjectDir\mozilla-config.h"
+  if ($ObjectDir -eq 'o-both' -and (
+      $flags -cnotcontains 'MOZ_PROFILE_USE = 1' -or
+      $flags -ccontains 'MOZ_PROFILE_GENERATE = 1' -or
+      !($flags -cmatch '^MOZ_LTO_CFLAGS = .*-flto=thin( |$)') -or
+      !($flags -cmatch '^PROFILE_USE_CFLAGS = .*-fprofile-use=.+\.profdata( |$)'))) {
+    throw 'Expected a PGO + ThinLTO build'
+  }
   if ($flags -cnotcontains 'MOZ_APP_NAME = nyro' -or $flags -cnotcontains 'MOZ_REQUIRE_SIGNING = 1' -or
       $header -cmatch '^#define MOZ_(SERVICES_HEALTHREPORT|NORMANDY|DATA_REPORTING|TELEMETRY_REPORTING|CRASHREPORTER|UPDATER) 1$' -or
       $flags -cmatch '^MOZ_(SERVICES_HEALTHREPORT|NORMANDY|DATA_REPORTING|TELEMETRY_REPORTING|CRASHREPORTER|UPDATER) = 1$') {
@@ -101,6 +108,12 @@ function Set-NYROBuildDependencies {
   [IO.File]::WriteAllText($site, $file.Replace($optional, $pinned))
 }
 
+function Get-NYRORelease {
+  $release = (Select-String -LiteralPath "$root\tools\nyro\launcher.rc" -Pattern '"ProductVersion", "(\d+\.\d+\.\d+)a Preview"').Matches.Groups[1].Value
+  if (!$release) { throw 'Missing launcher version' }
+  return $release
+}
+
 function Set-NYROBranding {
   $brand = "$root\engine\browser\branding\release"
   foreach ($icon in 'firefox.ico','firefox64.ico') {
@@ -113,8 +126,7 @@ function Set-NYROBranding {
   $module = "$root\engine\browser\app\module.ver"
   $text = [IO.File]::ReadAllText($module, [Text.Encoding]::Latin1)
   $text = $text.Replace('WIN32_MODULE_COMPANYNAME=Mozilla Corporation', 'WIN32_MODULE_COMPANYNAME=NYRO-LAB')
-  $release = (Select-String -LiteralPath "$root\tools\nyro\launcher.rc" -Pattern '"ProductVersion", "(\d+\.\d+\.\d+)a Preview"').Matches.Groups[1].Value
-  if (!$release) { throw 'Missing launcher version' }
+  $release = Get-NYRORelease
   $numeric = $release.Replace('.', ',') + ',0'
   $text = $text -replace '(?m)^WIN32_MODULE_PRODUCTVERSION=[^\r\n]+', "WIN32_MODULE_PRODUCTVERSION=$numeric"
   $text = $text -replace '(?m)^WIN32_MODULE_PRODUCTVERSION_STRING=[^\r\n]+', "WIN32_MODULE_PRODUCTVERSION_STRING=$($release)a Preview"

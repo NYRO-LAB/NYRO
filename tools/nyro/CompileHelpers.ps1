@@ -3,7 +3,7 @@
 param(
   [Parameter(Mandatory)][string]$Destination,
   [Parameter(Mandatory)][ValidatePattern('^\d{14}$')][string]$RuntimeID,
-  [switch]$TestBuild, [switch]$TestWindow
+  [switch]$TestBuild, [switch]$TestWindow, [switch]$Isolated
 )
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot\..\..").Path
@@ -18,6 +18,7 @@ try {
   if ($LASTEXITCODE) { throw 'Resource compiler failed' }
   $flags = @('-std=c17','-municode','-mwindows','-Os','-s','-Wall','-Wextra','-Werror','-static','-Wl,--nxcompat,--dynamicbase,--high-entropy-va')
   if ($TestBuild) { $flags += '-DNYRO_TEST' }
+  if ($Isolated) { $flags += '-DNYRO_LOCAL' }
   if ($TestWindow) { $flags += '-DNYRO_WINDOW_CHECK' }
   $flags += '-DNYRO_BUILD=L"' + $build + '"'
   $flags += '-DNYRO_RUNTIME_BUILD=L"' + $runtimeID + '"'
@@ -25,8 +26,8 @@ try {
   if ($LASTEXITCODE) { throw 'Launcher compilation failed' }
   [IO.File]::Delete($object)
 } finally { Pop-Location }
-if ($TestBuild) {
-  $null = New-Item -ItemType Directory -Path "$dest\profile"
+if ($TestBuild -or $Isolated) {
+  $null = New-Item -ItemType Directory -Path "$dest\profile" -Force
 }
 & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 /reference:System.Web.Extensions.dll /reference:System.Windows.Forms.dll "/resource:$PSScriptRoot\release-public.xml,release-public.xml" "/win32icon:$root\src\nyro\nyro.ico" "/out:$app\NYROUpdate.exe" "$PSScriptRoot\Updater.cs"
 if ($LASTEXITCODE) { throw 'Update utility compilation failed' }

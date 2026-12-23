@@ -429,7 +429,7 @@ gZenStartup.promiseInitialized.then(async () => {
     renderUpdate("idle");
     await delay(90);
     check(info.documentElement.getAttribute("title") === "Über NYRO" &&
-      info.getElementById("zen-about-version-text").textContent.includes("0.1.4a") &&
+      info.getElementById("zen-about-version-text").textContent.includes("0.1.5a") &&
       info.getElementById("nyro-check-update").textContent.includes("Updates suchen") &&
       info.querySelector('#zen-about-community a[href="https://github.com/NYRO-LAB/NYRO"]')?.textContent === "NYRO" &&
       info.querySelector('#zen-about-community a[href="https://github.com/zen-browser/desktop"]')?.textContent === "Zen Browser" &&
@@ -1350,7 +1350,8 @@ gZenStartup.promiseInitialized.then(async () => {
         samples.push([Math.round(performance.now()-start), page[+right],
           bounds(document.querySelector("#urlbar"))[0], bounds(document.querySelector(".titlebar-close"))[0],
           page[+!right], bounds(gBrowser.selectedBrowser)[+!right],
-          bounds(gBrowser.selectedBrowser)[3], page[3]]);
+          bounds(gBrowser.selectedBrowser)[3], page[3], gBrowser.selectedBrowser.clientWidth,
+          gBrowser.selectedBrowser.parentElement.hasAttribute("nyro-resizing")]);
       } while (performance.now() - start < 420);
       return samples;
     };
@@ -1371,7 +1372,7 @@ gZenStartup.promiseInitialized.then(async () => {
     check(getComputedStyle(toolbox).transitionProperty === "margin-left" &&
       getComputedStyle(toolbox).transitionTimingFunction.startsWith("cubic-bezier("), "one-sided push");
     await capture(window, "push.png");
-    // A stable outer frame can still trigger content reflows.
+    // Sample both the visual surface and the layout reported to the website.
     const previousTab = gBrowser.selectedTab;
     const fixture = new FileUtils.File(path("responsive.html"));
     await IOUtils.writeUTF8(fixture.path, `<!doctype html><meta charset="utf-8">
@@ -1397,9 +1398,15 @@ gZenStartup.promiseInitialized.then(async () => {
     report.back = await sample();
     await delay(160);
     report.siteWidths = probeWidths().slice(initialWidths.length - 1);
+    check(report.back.filter(f => f[9] && Math.abs(f[6] - f[8]) > 1).length >= 3 &&
+      report.back.every(f => Math.abs(f[6] - f[8]) <= f[8] * .016 + 1),
+      "bounded interpolation between page layouts");
+    check(!probe.linkedBrowser.closest("[nyro-resizing]") &&
+      Math.abs(report.siteWidths.at(-1) - probe.linkedBrowser.clientWidth) <= 1,
+      "original rendering restored after push");
     check(report.siteWidths.length >= 5 && report.siteWidths.every((w, i, a) => !i ||
       (w > a[i - 1] && w - a[i - 1] < (a.at(-1) - a[0]) / 2)),
-      "continuous resize seen by the website on close");
+      "progressive layout updates while closing");
     gBrowser.selectedTab = previousTab;
     gBrowser.removeTab(probe, {animate: false});
     await delay(180);

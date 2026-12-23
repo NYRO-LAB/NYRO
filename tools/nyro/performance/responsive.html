@@ -1,0 +1,49 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<style>
+body { margin:0; color:white; background:#14213a; overflow:hidden; }
+main { display:grid; grid-template-columns:repeat(auto-fit,minmax(175px,1fr)); gap:8px; margin:30px }
+article { background:#234568; border-radius:12px; padding:10px; }
+aside { position:fixed; inset:0 auto 0 0; width:12px; background:#f20; }
+aside:last-of-type { left:auto; right:0; background:#0f5; }
+</style>
+<aside></aside><main></main><aside></aside>
+<script>
+  const grid = document.querySelector("main");
+  const count = Number(location.search.slice(1)) || 850;
+  for (let n=0; n<count; n++) {
+    const card = document.createElement("article");
+    card.textContent = "Local responsive page " + n + " with wrapping text.";
+    grid.append(card);
+  }
+  let active, widths, work, frames, start;
+  function record() {
+    if (!active || performance.now() - start > 405) return;
+    frames.push(performance.now()-start);
+    requestAnimationFrame(record);
+  }
+  addEventListener("resize", () => {
+    if (!active) return;
+    const start = performance.now();
+    const width = innerWidth;
+    grid.style.gap = (width * .008).toFixed(2) + "px";
+    grid.lastChild.getBoundingClientRect();
+    work += performance.now() - start;
+    if (widths.at(-1) !== width) widths.push(width);
+  });
+  addEventListener("hashchange", () => {
+    active = location.hash.startsWith("#start");
+    if (active) {
+      widths = [innerWidth];
+      work = 0;
+      frames = [];
+      start = performance.now();
+      requestAnimationFrame(record);
+      document.title = location.hash;
+    } else {
+      document.title = location.hash + " " + JSON.stringify({widths, work, frames, final:innerWidth});
+    }
+  });
+  document.title = "ready";
+</script>

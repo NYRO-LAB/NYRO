@@ -1,13 +1,13 @@
 # SPDX-License-Identifier: MPL-2.0
 #Requires -Version 7.0
 param([ValidatePattern('^\d{14}$')][string]$Build, [switch]$Offline, [switch]$Settle,
-      [switch]$Startup, [switch]$TestWindow, [switch]$Reclaim)
+      [switch]$Startup, [switch]$TestWindow, [switch]$Reclaim, [switch]$Optimized)
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot\..\..").Path
 $current = (Select-String -Path "$PSScriptRoot\application.ini" -Pattern '^BuildID=(\d{14})$').Matches.Groups[1].Value
 if (!$Build) { $Build = $current }
 . "$PSScriptRoot\Probe.ps1"
-$exe = Get-NYROProbeEngine $root $Build
+$exe = Get-NYROProbeEngine $root $Build -Optimized:$Optimized
 $dir = Join-Path $root ('dist\check-' + [guid]::NewGuid().ToString('N'))
 $profile = Join-Path $dir 'profile'
 $null = New-Item -ItemType Directory -Path $profile

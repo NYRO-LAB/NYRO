@@ -15,6 +15,16 @@
   // Hold references so GC cannot evict the test images.
   const photos = [];
   window.onhashchange = async () => {
+    if (location.hash === "#heartbeat") {
+      const before = video.getVideoPlaybackQuality().totalVideoFrames;
+      video.ontimeupdate = () => {
+        if (!video.paused && video.getVideoPlaybackQuality().totalVideoFrames > before) {
+          video.ontimeupdate = null;
+          document.title = "heartbeat";
+        }
+      };
+      return;
+    }
     if (location.hash === "#revisit") {
       const photo = photos.at(-2);
       await photo.decode();
