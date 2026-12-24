@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 const pendingPref = "nyro.update.pending";
-export const kNYROVersion = "0.1.6a";
+export const kNYROVersion = "0.1.7a";
 const release = /^(\d{1,5}\.\d{1,5}\.\d{1,5})a$/;
 
 function updater() {
@@ -122,12 +122,16 @@ class UpdateController {
     const { Subprocess } = ChromeUtils.importESModule("resource://gre/modules/Subprocess.sys.mjs");
     const job = this.#job = {};
     try {
-      const child = await Subprocess.call({ command: updater().path, arguments: args });
+      // Windows GUI launches need both handles for the helper's console output.
+      const child = await Subprocess.call({ command: updater().path, arguments: args, stderr: "pipe" });
       job.child = child;
       if (job.cancelled) await child.kill();
-      await readUpdateLines(child.stdout, line => {
-        if (!job.cancelled) receive(line);
-      });
+      await Promise.all([
+        readUpdateLines(child.stdout, line => {
+          if (!job.cancelled) receive(line);
+        }),
+        readUpdateLines(child.stderr, () => {}),
+      ]);
       const { exitCode } = await child.wait();
       if (exitCode !== 0 || job.cancelled) throw new Error("Updater interrupted");
     } catch (error) {

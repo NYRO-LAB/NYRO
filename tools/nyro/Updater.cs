@@ -15,14 +15,14 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("NYRO Update")]
 [assembly: AssemblyProduct("NYRO")]
-[assembly: AssemblyVersion("0.1.6.0")]
-[assembly: AssemblyInformationalVersion("0.1.6a Preview")]
+[assembly: AssemblyVersion("0.1.7.0")]
+[assembly: AssemblyInformationalVersion("0.1.7a Preview")]
 
 internal static class Updater {
     const string Repo = "NYRO-LAB/NYRO";
     const string Endpoint = "https://api.github.com/repos/" + Repo + "/releases?per_page=30";
     const string Title = "NYRO Update";
-    internal static readonly Version Current = new Version("0.1.6");
+    internal static readonly Version Current = new Version("0.1.7");
     static readonly bool German = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "de";
     static string Local(string en, string de) { return German ? de : en; }
     internal static string Name(Version version) { return "NYRO-Setup-" + version + "a-win64.exe"; }
@@ -220,7 +220,11 @@ internal static class Updater {
                 return 0;
             }
             if (args.Length != 1 || (args[0] != "--check" && args[0] != "--verify-release")) return 2;
+#if NYRO_TEST
+            Version latest = Current;
+#else
             Version latest = Latest(Encoding.UTF8.GetString(Read(Endpoint, 2 * 1024 * 1024)));
+#endif
             Console.WriteLine(latest == null ? "No published builds" : latest + "a");
             if (args[0] == "--verify-release") {
                 if (latest == null || latest != Current) return 3;

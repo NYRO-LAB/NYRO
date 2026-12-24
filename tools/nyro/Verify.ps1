@@ -56,7 +56,8 @@ if ($TestWindow) {
 $report = Join-Path $dir 'profile\report.json'
 if (!$TestWindow) { $env:MOZ_HEADLESS = "1" }
 $style = if ($TestWindow) { "Normal" } else { "Hidden" }
-$process = Start-Process -FilePath "$dir\NYRO.exe" -WindowStyle $style -PassThru -RedirectStandardOutput "$dir\stdout.txt" -RedirectStandardError "$dir\stderr.txt"
+# Redirecting the browser's standard handles masks missing pipes in the updater.
+$process = Start-Process -FilePath "$dir\NYRO.exe" -WindowStyle $style -PassThru
 $exe = "$dir\engine\NYRO.exe"
 # WMI can report a child before its executable path resolves.
 for ($n = 0; $n -lt 60 -and !(Test-Path -LiteralPath "$dir\profile\browser.png"); $n++) {

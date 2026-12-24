@@ -29,5 +29,7 @@ try {
 if ($TestBuild -or $Isolated) {
   $null = New-Item -ItemType Directory -Path "$dest\profile" -Force
 }
-& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 /reference:System.Web.Extensions.dll /reference:System.Windows.Forms.dll "/resource:$PSScriptRoot\release-public.xml,release-public.xml" "/win32icon:$root\src\nyro\nyro.ico" "/out:$app\NYROUpdate.exe" "$PSScriptRoot\Updater.cs"
+$defines = @()
+if ($TestBuild) { $defines += '/define:NYRO_TEST' }
+& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" @defines /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 /reference:System.Web.Extensions.dll /reference:System.Windows.Forms.dll "/resource:$PSScriptRoot\release-public.xml,release-public.xml" "/win32icon:$root\src\nyro\nyro.ico" "/out:$app\NYROUpdate.exe" "$PSScriptRoot\Updater.cs"
 if ($LASTEXITCODE) { throw 'Update utility compilation failed' }

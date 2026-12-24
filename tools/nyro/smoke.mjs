@@ -413,26 +413,26 @@ gZenStartup.promiseInitialized.then(async () => {
     const renderUpdate = (phase, data) => about.zenAboutDialog.renderUpdate({ phase, ...data });
     const updateButton = info.getElementById("nyro-check-update");
     const bar = info.getElementById("nyro-update-progress");
-    renderUpdate("downloading", { version: "0.1.7", loaded: 63379658, total: 158449143 });
+    renderUpdate("downloading", { version: "0.1.8", loaded: 63379658, total: 158449143 });
     await capture(about, "update-progress.png");
     check(bar.value === 63379658 && bar.max === 158449143 && bar.getBoundingClientRect().width > 250 &&
       info.getElementById("nyro-update-status").textContent.includes("63,4 / 158,4 MB · 40 %") &&
       updateButton.textContent === "Abbrechen" && content.scrollHeight <= content.clientHeight + 1,
       "visible update download progress");
-    renderUpdate("downloading", { version: "0.1.7", loaded: 400000, total: -1 });
+    renderUpdate("downloading", { version: "0.1.8", loaded: 400000, total: -1 });
     check(!bar.hasAttribute("value") && info.getElementById("nyro-update-status").textContent === "0,4 MB",
       "unknown update length");
-    renderUpdate("verifying", { version: "0.1.7" });
+    renderUpdate("verifying", { version: "0.1.8" });
     await delay(80);
     check(updateButton.hidden && info.getElementById("nyro-update-status").textContent.includes("Signatur"),
       "update signature check");
-    renderUpdate("ready", { version: "0.1.7" });
+    renderUpdate("ready", { version: "0.1.8" });
     await delay(90);
     check(bar.parentElement.hidden && updateButton.textContent === "Neu starten", "restart update action");
     renderUpdate("idle");
     await delay(90);
     check(info.documentElement.getAttribute("title") === "Über NYRO" &&
-      info.getElementById("zen-about-version-text").textContent.includes("0.1.6a") &&
+      info.getElementById("zen-about-version-text").textContent.includes("0.1.7a") &&
       info.getElementById("nyro-check-update").textContent.includes("Updates suchen") &&
       info.querySelector('#zen-about-community a[href="https://github.com/NYRO-LAB/NYRO"]')?.textContent === "NYRO" &&
       info.querySelector('#zen-about-community a[href="https://github.com/zen-browser/desktop"]')?.textContent === "Zen Browser" &&
@@ -449,6 +449,11 @@ gZenStartup.promiseInitialized.then(async () => {
       info.getElementById("nyro-settings-background").style.getPropertyValue("--zen-main-browser-background") ===
       doc.getElementById("nyro-settings-background").style.getPropertyValue("--zen-main-browser-background"),
       "About layout and theme");
+    const updateRow = info.getElementById("nyro-update-row");
+    updateButton.click();
+    await until(() => ["current", "failed"].includes(updateRow.dataset.phase));
+    report.about.updateCheck = updateRow.dataset.phase;
+    check(report.about.updateCheck === "current", "About received the offline helper version");
     const checkFixedAbout = async win => {
       const header = win.document.getElementById("nyro-about-header");
       const snapshot = () => [win.windowState, win.outerWidth, win.outerHeight];

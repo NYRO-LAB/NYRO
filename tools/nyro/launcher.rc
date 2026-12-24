@@ -3,8 +3,8 @@
 LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
 1 ICON "nyro.ico"
 1 VERSIONINFO
-FILEVERSION 0,1,6,0
-PRODUCTVERSION 0,1,6,0
+FILEVERSION 0,1,7,0
+PRODUCTVERSION 0,1,7,0
 FILETYPE VFT_APP
 FILEOS VOS_NT_WINDOWS32
 BEGIN
@@ -13,11 +13,11 @@ BEGIN
     BLOCK "040904B0"
     BEGIN
       VALUE "FileDescription", "NYRO Browser"
-      VALUE "FileVersion", "0.1.6"
+      VALUE "FileVersion", "0.1.7"
       VALUE "InternalName", "NYRO"
       VALUE "OriginalFilename", "NYRO.exe"
       VALUE "ProductName", "NYRO"
-      VALUE "ProductVersion", "0.1.6a Preview"
+      VALUE "ProductVersion", "0.1.7a Preview"
     END
   END
   BLOCK "VarFileInfo"

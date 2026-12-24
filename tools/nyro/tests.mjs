@@ -51,8 +51,17 @@ test("Startup checks once across windows, skips private windows and waits for do
         } },
       } : ({ Subprocess: { call(options) {
         requests.push(options.arguments);
+        assert.equal(options.stderr, "pipe");
         const output = ["0.1.12a\r\n", ""];
-        return { stdout: { readString: () => output.shift() }, wait: () => ({ exitCode: 0 }) };
+        const errors = ["diagnostic\r\n", ""];
+        return {
+          stdout: { readString: () => output.shift() },
+          stderr: { readString: () => errors.shift() },
+          wait() {
+            assert.equal(errors.length, 0);
+            return { exitCode: 0 };
+          },
+        };
       } } }),
     },
   };
