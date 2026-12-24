@@ -69,6 +69,8 @@ function Expand-Styles([string]$path) {
 function Get-NYRODefaults {
   # Only the name/value/locked subset of ffprefs is supported.
   $prefs = @('pref("nyro.windowsEngine", true, locked);')
+  # Apply the Windows default to cached engines as well.
+  $prefs += 'pref("gfx.webrender.compositor", false);'
   $prefs += @('pref("nyro.portable", true, locked);',
     'pref("browser.shell.customIcon.enabled", false, locked);',
     # There is no separate private_browsing.exe in the portable package.

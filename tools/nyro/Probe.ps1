@@ -19,8 +19,8 @@ function Get-NYROProbeEngine([string]$root, [string]$build, [switch]$Optimized) 
 }
 
 # Only instrument a private copy. Never attach probes to the normal app or profile.
-function Copy-NYROProbe([string]$root, [string]$dir, [string]$build, [string]$probe) {
-  $package = Join-Path $root "dist\source\package-$build"
+function Copy-NYROProbe([string]$root, [string]$dir, [string]$build, [string]$probe, [switch]$Local) {
+  $package = if ($Local) { "$root\dist\local\NYRO-$build" } else { "$root\dist\source\package-$build" }
   $source = Join-Path $package "browser-$build"
   $runtime = (Select-String -LiteralPath "$package\engine\platform.ini" -Pattern '^BuildID=(\d{14})$').Matches.Groups[1].Value
   $ini = Get-Content -LiteralPath "$source\application.ini"

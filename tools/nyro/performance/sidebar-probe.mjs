@@ -2,7 +2,7 @@
 {
   const profile = PathUtils.profileDir;
   if (Services.env.get("NYRO_SIDEBAR_PROFILE") === profile && /\\dist\\check-[0-9a-f]{32}\\profile$/i.test(profile)) {
-    const report = {profile, offline:Services.io.offline, error:null, tests:[]};
+    const report = {profile, offline:Services.io.offline, error:null, tests:[], scroll:[]};
     const preventNetwork = channel => channel.QueryInterface(Ci.nsIHttpChannel).cancel(Cr.NS_ERROR_ABORT);
     Services.obs.addObserver(preventNetwork, "http-on-modify-request");
     gZenStartup.promiseInitialized.then(async () => {
@@ -36,8 +36,11 @@
           await until(() => browser.contentTitle?.startsWith("#"+suffix));
         };
         await until(() => browser.contentTitle === "ready" && document.documentElement.hasAttribute("nyro-push"));
-        await sleep(850);
+        report.warmupMs = Number(Services.env.get("NYRO_SIDEBAR_WARMUP"));
+        await sleep(report.warmupMs);
         report.size = [innerWidth,innerHeight,devicePixelRatio];
+        report.renderer = window.windowUtils.layerManagerType;
+        report.remote = window.windowUtils.layerManagerRemote;
         report.tree = [];
         for (let el=browser; el; el=el.parentElement) {
           const s=getComputedStyle(el);
@@ -59,12 +62,16 @@
             const start = performance.now();
             const fixed = stack.getBoundingClientRect()[opposite];
             const samples = [];
+            const recording = window.windowUtils.startFrameTimeRecording();
+            let scaled = 0;
             box.toggleAttribute("zen-user-show", n%2 === 0);
             do {
               await new Promise(resolve => window.requestAnimationFrame(resolve));
               const b=browser.getBoundingClientRect(), s=stack.getBoundingClientRect();
+              if (getComputedStyle(browser).transform !== "none") scaled++;
               samples.push([performance.now()-start,frame.getBoundingClientRect().width,s.width,b.width,browser.clientWidth,b[opposite]-fixed]);
             } while (performance.now()-start < 405);
+            const presented = window.windowUtils.stopFrameTimeRecording(recording).slice(1);
             await sleep(150);
             await hash("end"+id);
             const result=JSON.parse(browser.contentTitle.split(" ")[1]);
@@ -73,6 +80,7 @@
             }
             report.tests.push({
               side,action:n%2 ? "close" : "open",resizeCount:result.widths.length-1,frames:samples.length,
+              presented,scaled,
               interpolated:samples.filter(s => Math.abs(s[3]-s[4]) > .55).length,
               maxError:Math.max(...samples.map(s => Math.abs(s[3]-s[2]))),
               drift:Math.max(...samples.map(s => Math.abs(s[5]))),
@@ -124,6 +132,38 @@
           }
           box.removeAttribute("zen-user-show");
           await sleep(450);
+          const other = gBrowser.addTrustedTab("about:blank", {skipAnimation:true});
+          try {
+            for (let i=0; i<8; i++) {
+              if (i===2 || i===5) {
+                box.setAttribute("zen-user-show","true");
+                await sleep(75);
+                gBrowser.selectedTab = other;
+                await sleep(90);
+                box.removeAttribute("zen-user-show");
+                gBrowser.selectedTab = tab;
+                await sleep(400);
+              }
+              await hash("feed"+i);
+              await sleep(70);
+              const y = Number(browser.contentTitle.split(" ")[1]);
+              const rect = browser.getBoundingClientRect();
+              const image = await window.browsingContext.currentWindowGlobal.drawSnapshot(
+                new DOMRect(rect.left+48,rect.top+112,4,4),1,"rgb(255,255,255)");
+              const canvas = document.createElementNS("http://www.w3.org/1999/xhtml","canvas");
+              const ctx=canvas.getContext("2d");
+              ctx.drawImage(image,0,0);
+              image.close();
+              const [r,g,b] = ctx.getImageData(2,2,1,1).data;
+              report.scroll.push({right,y,r,g,b});
+              const ok = i%2 ? r>220 && g>220 && b<40 : r<40 && g<40 && b>220;
+              if (!ok || Math.abs(y-i*256)>1 || window.windowUtils.isCompositorPaused) {
+                throw new Error("Scroll did not repaint " + JSON.stringify(report.scroll.at(-1)));
+              }
+            }
+          } finally {
+            gBrowser.removeTab(other,{animate:false});
+          }
         }
       } catch(error) {
         report.error = String(error)+" "+error.stack;

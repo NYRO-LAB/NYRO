@@ -5,8 +5,10 @@ param(
   [ValidatePattern('^\d{14}$')][string]$ReferenceBuild,
   [ValidateRange(800,3200)][int]$Width=1440,
   [ValidateRange(1,5000)][int]$Cards=850,
+  [ValidateRange(0,20000)][int]$WarmupMs=850,
   [ValidateSet('1','1.25','1.5')][string]$Scale='1',
   [ValidateSet(60,120,165)][int]$Refresh,
+  [switch]$Windowed,
   [ValidateRange(1,8)][int]$Rounds=2
 )
 . "$PSScriptRoot\..\SourceTools.ps1"
@@ -53,16 +55,24 @@ try {
 $env:NYRO_SIDEBAR_PROFILE=$profile
 $env:NYRO_SIDEBAR_ROUNDS="$Rounds"
 $env:NYRO_SIDEBAR_CARDS="$Cards"
+$env:NYRO_SIDEBAR_WARMUP="$WarmupMs"
 'user_pref("layout.css.devPixelsPerPx", "' + $Scale + '");' | Set-Content -LiteralPath "$profile\user.js"
 if ($Refresh) { 'user_pref("layout.frame_rate", ' + $Refresh + ');' | Add-Content -LiteralPath "$profile\user.js" }
 $env:MOZ_HEADLESS_WIDTH="$Width"
 $env:MOZ_HEADLESS_HEIGHT='900'
-$env:MOZ_HEADLESS='1'
+$display = '-headless'
+if ($Windowed) {
+  $display = '-wait-for-browser'
+  $env:MOZ_HEADLESS=$null
+  'user_pref("widget.windows.window_occlusion_tracking.enabled", false);' | Add-Content -LiteralPath "$profile\user.js"
+} else {
+  $env:MOZ_HEADLESS='1'
+}
 $env:MOZ_CRASHREPORTER_DISABLE='1'
 $env:MOZ_NO_REMOTE='1'
 $env:NYRO_REGISTERED=$null
 $env:NYRO_ADOPT_PROFILE=$null
-$arguments="-app ""$app\application.ini"" -no-remote -headless -offline -profile ""$profile"""
+$arguments="-app ""$app\application.ini"" -no-remote $display -offline -profile ""$profile"""
 Write-Host "$Label $dir"
 $p=Start-Process -FilePath "$local\engine\NYRO.exe" -ArgumentList $arguments -WorkingDirectory $dir -WindowStyle Hidden -PassThru -RedirectStandardOutput "$dir\sidebar-out.log" -RedirectStandardError "$dir\sidebar-err.log"
 if (!$p.WaitForExit(90000) -or $p.ExitCode -ne 0) {throw "Probe failed. See $dir\sidebar-err.log"}
@@ -73,9 +83,12 @@ foreach ($test in $report.tests) {
   if ($test.drift -gt 1 -or $test.finalError -gt 1 -or $test.maxError -gt 1 -or !$test.resizeCount) {
     throw "Unstable viewport in $profile"
   }
-  if (!$Control -and !$test.interpolated) {throw 'Missing intermediate sizes'}
+  if (!$Control -and ($test.scaled -or $test.interpolated)) {throw 'Unexpected scaling of live content'}
 }
+if ($report.scroll.Count -ne 16) {throw 'Incomplete scroll samples'}
+if ($Windowed -and !($report.tests | Where-Object { $_.presented.Count -gt 1 })) {throw 'No presented frames'}
 $report | Add-Member -NotePropertyName control -NotePropertyValue $Control
 $report | Add-Member -NotePropertyName referenceBuild -NotePropertyValue $ReferenceBuild
 $report | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath $output
-$report.tests | Format-Table side,action,resizeCount,frames,interpolated,maxError,drift,work,maxGap,finalError
+Write-Output "$($report.renderer), remote=$($report.remote), scroll samples=$($report.scroll.Count)"
+$report.tests | Format-Table side,action,resizeCount,frames,scaled,maxError,drift,work,maxGap,finalError

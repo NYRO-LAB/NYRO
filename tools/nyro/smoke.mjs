@@ -86,6 +86,9 @@ gZenStartup.promiseInitialized.then(async () => {
     report.profile = PathUtils.profileDir;
     report.root = Services.dirsvc.get("DefProfRt", Ci.nsIFile).path;
     report.version = Services.appinfo.platformVersion;
+    const compositor = "gfx.webrender.compositor";
+    check(!Services.prefs.getDefaultBranch("").getBoolPref(compositor) &&
+      !Services.prefs.prefIsLocked(compositor), "Windows compositor default");
     report.locale = Services.locale.appLocaleAsBCP47;
     check(report.locale === "de", "German localization");
     report.updateURL = Services.appinfo.updateURL;
@@ -410,26 +413,26 @@ gZenStartup.promiseInitialized.then(async () => {
     const renderUpdate = (phase, data) => about.zenAboutDialog.renderUpdate({ phase, ...data });
     const updateButton = info.getElementById("nyro-check-update");
     const bar = info.getElementById("nyro-update-progress");
-    renderUpdate("downloading", { version: "0.1.5", loaded: 63379658, total: 158449143 });
+    renderUpdate("downloading", { version: "0.1.7", loaded: 63379658, total: 158449143 });
     await capture(about, "update-progress.png");
     check(bar.value === 63379658 && bar.max === 158449143 && bar.getBoundingClientRect().width > 250 &&
       info.getElementById("nyro-update-status").textContent.includes("63,4 / 158,4 MB · 40 %") &&
       updateButton.textContent === "Abbrechen" && content.scrollHeight <= content.clientHeight + 1,
       "visible update download progress");
-    renderUpdate("downloading", { version: "0.1.5", loaded: 400000, total: -1 });
+    renderUpdate("downloading", { version: "0.1.7", loaded: 400000, total: -1 });
     check(!bar.hasAttribute("value") && info.getElementById("nyro-update-status").textContent === "0,4 MB",
       "unknown update length");
-    renderUpdate("verifying", { version: "0.1.5" });
+    renderUpdate("verifying", { version: "0.1.7" });
     await delay(80);
     check(updateButton.hidden && info.getElementById("nyro-update-status").textContent.includes("Signatur"),
       "update signature check");
-    renderUpdate("ready", { version: "0.1.5" });
+    renderUpdate("ready", { version: "0.1.7" });
     await delay(90);
     check(bar.parentElement.hidden && updateButton.textContent === "Neu starten", "restart update action");
     renderUpdate("idle");
     await delay(90);
     check(info.documentElement.getAttribute("title") === "Über NYRO" &&
-      info.getElementById("zen-about-version-text").textContent.includes("0.1.5a") &&
+      info.getElementById("zen-about-version-text").textContent.includes("0.1.6a") &&
       info.getElementById("nyro-check-update").textContent.includes("Updates suchen") &&
       info.querySelector('#zen-about-community a[href="https://github.com/NYRO-LAB/NYRO"]')?.textContent === "NYRO" &&
       info.querySelector('#zen-about-community a[href="https://github.com/zen-browser/desktop"]')?.textContent === "Zen Browser" &&
@@ -1351,7 +1354,7 @@ gZenStartup.promiseInitialized.then(async () => {
           bounds(document.querySelector("#urlbar"))[0], bounds(document.querySelector(".titlebar-close"))[0],
           page[+!right], bounds(gBrowser.selectedBrowser)[+!right],
           bounds(gBrowser.selectedBrowser)[3], page[3], gBrowser.selectedBrowser.clientWidth,
-          gBrowser.selectedBrowser.parentElement.hasAttribute("nyro-resizing")]);
+          getComputedStyle(gBrowser.selectedBrowser).transform]);
       } while (performance.now() - start < 420);
       return samples;
     };
@@ -1398,12 +1401,10 @@ gZenStartup.promiseInitialized.then(async () => {
     report.back = await sample();
     await delay(160);
     report.siteWidths = probeWidths().slice(initialWidths.length - 1);
-    check(report.back.filter(f => f[9] && Math.abs(f[6] - f[8]) > 1).length >= 3 &&
-      report.back.every(f => Math.abs(f[6] - f[8]) <= f[8] * .016 + 1),
-      "bounded interpolation between page layouts");
-    check(!probe.linkedBrowser.closest("[nyro-resizing]") &&
-      Math.abs(report.siteWidths.at(-1) - probe.linkedBrowser.clientWidth) <= 1,
-      "original rendering restored after push");
+    check(report.back.every(f => f[9] === "none" && Math.abs(f[6] - f[8]) <= 1),
+      "live page stays unscaled throughout push");
+    check(Math.abs(report.siteWidths.at(-1) - probe.linkedBrowser.clientWidth) <= 1,
+      "page layout matches viewport after push");
     check(report.siteWidths.length >= 5 && report.siteWidths.every((w, i, a) => !i ||
       (w > a[i - 1] && w - a[i - 1] < (a.at(-1) - a[0]) / 2)),
       "progressive layout updates while closing");
