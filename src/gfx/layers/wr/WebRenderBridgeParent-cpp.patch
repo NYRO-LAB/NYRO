@@ -1,0 +1,15 @@
+diff --git a/gfx/layers/wr/WebRenderBridgeParent.cpp b/gfx/layers/wr/WebRenderBridgeParent.cpp
+index ca1cffaf1c17134bca078c71d9e559f5c7b34add..a14d160b7a5901d62967ecb023a820131d5406e3 100644
+--- a/gfx/layers/wr/WebRenderBridgeParent.cpp
++++ b/gfx/layers/wr/WebRenderBridgeParent.cpp
+@@ -1464,7 +1464,9 @@ bool WebRenderBridgeParent::SetDisplayList(
+   if (StaticPrefs::gfx_webrender_enforce_embed_policy_AtStartup()) {
+     aTxn.SetEmbedPolicy(pipelineId, ComputeEmbedPolicy());
+   }
+-  aTxn.SetDisplayList(aWrEpoch, mLateInit->mIdNamespace, pipelineId, aDLDesc,
++  auto descriptor = aDLDesc;
++  descriptor.painted_viewport = wr::ToLayoutSize(aRect.Size());
++  aTxn.SetDisplayList(aWrEpoch, mLateInit->mIdNamespace, pipelineId, descriptor,
+                       dlItems, dlSpatialTreeData, dlInternerDelta);
+
+   if (aRenderOffscreen) {

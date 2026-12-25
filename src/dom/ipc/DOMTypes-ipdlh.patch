@@ -1,0 +1,12 @@
+diff --git a/dom/ipc/DOMTypes.ipdlh b/dom/ipc/DOMTypes.ipdlh
+index 3745d706e723bd8e512ceb2c1aac129fe1145168..a9142bea0e75661e28cfe074930a91e78951368c 100644
+--- a/dom/ipc/DOMTypes.ipdlh
++++ b/dom/ipc/DOMTypes.ipdlh
+@@ -115,6 +115,7 @@ struct DimensionInfo
+   CSSSize size;
+   LayoutDeviceIntPoint clientOffset;
+   LayoutDeviceIntPoint chromeOffset;
++  bool sidebarResize;
+ };
+
+ struct FrameScriptInfo

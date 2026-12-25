@@ -1,0 +1,23 @@
+diff --git a/gfx/wr/webrender/src/composite.rs b/gfx/wr/webrender/src/composite.rs
+index a08da9ed83911915b9b9516dc443d5154cf88b1d..0b3cb7d2ce4bc2b0fe2eb93fde05f322b2b0ce2c 100644
+--- a/gfx/wr/webrender/src/composite.rs
++++ b/gfx/wr/webrender/src/composite.rs
+@@ -12,6 +12,7 @@ use euclid::{Box2D, SideOffsets2D};
+ use crate::gpu_types::{ZBufferId, ZBufferIdGenerator};
+ use crate::internal_types::{FrameAllocator, FrameMemory, FrameVec, TextureSource};
+ use crate::invalidation::compare::ImageDependency;
++use crate::scene_building::SliceFlags;
+ use crate::tile_cache::{TileCacheInstance, TileSurface};
+ use crate::tile_cache::TileId;
+ use crate::prim_store::DeferredResolve;
+@@ -1039,7 +1040,9 @@ impl CompositeState {
+     ) {
+         let slice_transform = self.get_compositor_transform(tile_cache.transform_index);
+
+-        let image_rendering = if self.low_quality_pinch_zoom {
++        let image_rendering = if self.low_quality_pinch_zoom ||
++            tile_cache.slice_flags.contains(SliceFlags::SIDEBAR_RESIZE)
++        {
+             ImageRendering::Auto
+         } else {
+             ImageRendering::CrispEdges

@@ -1,0 +1,123 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<style>
+body { margin:0; color:white; background:#14213a; overflow:hidden; }
+html.tiles { overflow-y: scroll; scrollbar-width: none }
+html.tiles body { overflow: visible; min-height: 400vh }
+html.tiles:not(.title) body::after {
+  content: ""; z-index: 3; box-sizing: border-box; position: absolute;
+  left: 25%; width: 50%; top: min(485px, 100vh - 90px); height: 52px;
+  border-block: 4px solid #ffcf14; pointer-events: none;
+}
+main { display:grid; grid-template-columns:repeat(auto-fit,minmax(175px,1fr)); gap:8px; margin:30px }
+video { position:absolute; inset:48px 0 auto; margin:auto; width:min(100%,150vh); aspect-ratio:16/9; object-fit:cover; overflow:clip }
+html.title body { padding-top:48px }
+html.title body::before {
+  content:""; position:fixed; z-index:3; top:16px; left:25%; width:50%; height:4px;
+  background:#ffcf14;
+}
+html.title video { position:static; display:block }
+html.title main { margin-top:0; border-top:4px solid #ffcf14 }
+article { background:#234568; border-radius:12px; padding:10px; }
+aside { position:fixed; inset:0 auto 0 0; width:12px; background:#f20; }
+aside:last-of-type { left:auto; right:0; background:#0f5; }
+#bands {
+  position:absolute; top:0; left:32px; width:36px; height:3072px;
+  background:repeating-linear-gradient(#00f 0 256px,#ff0 256px 512px);
+}
+</style>
+<aside></aside><main></main><aside></aside><div id="bands"></div>
+<script>
+  const grid = document.querySelector("main");
+  const params = new URLSearchParams(location.search);
+  const tiles = params.has("tiles");
+  const checkTitle = params.has("title");
+  let layoutDelay = tiles ? 65 : 0;
+  if (tiles) document.documentElement.classList.add("tiles");
+  if (checkTitle) document.documentElement.classList.add("title");
+  const count = Number(params.get("cards") || location.search.slice(1)) || 850;
+  for (let n=0; n<count; n++) {
+    const card = document.createElement("article");
+    card.textContent = "Local responsive page " + n + " with wrapping text.";
+    grid.append(card);
+  }
+  let active, widths, work, frames, start, video, videoFrames;
+  if (params.has("video")) {
+    const canvas = document.createElement("canvas");
+    canvas.width = 640;
+    canvas.height = 360;
+    const ctx = canvas.getContext("2d", {alpha:false});
+    video = document.createElement("video");
+    video.muted = true;
+    video.autoplay = true;
+    video.srcObject = canvas.captureStream(30);
+    document.body.prepend(video);
+    function presented() {
+      if (active) videoFrames++;
+      video.requestVideoFrameCallback(presented);
+    }
+    video.requestVideoFrameCallback(() => {
+      document.title = "ready";
+      presented();
+    });
+    const timer = setInterval(() => {
+      ctx.fillStyle = "#101018";
+      ctx.fillRect(0, 0, 640, 360);
+      ctx.fillStyle = "#bdd";
+      ctx.fillRect(318, 0, 4, 360);
+      ctx.fillRect(0, performance.now() / 4 % 360, 640, 5);
+    }, 34);
+    addEventListener("pagehide", () => {
+      clearInterval(timer);
+      video.srcObject.getTracks().forEach(track => track.stop());
+    }, {once:true});
+  }
+  function record() {
+    if (!active || performance.now() - start > 850) return;
+    frames.push(performance.now()-start);
+    requestAnimationFrame(record);
+  }
+  addEventListener("resize", () => {
+    if (!active) return;
+    const start = performance.now();
+    const width = innerWidth;
+    grid.style.gap = (width * .008).toFixed(2) + "px";
+    grid.lastChild.getBoundingClientRect();
+    // Keep a previous paint visible across several compositor frames.
+    if (layoutDelay) while (performance.now() - start < layoutDelay) {}
+    work += performance.now() - start;
+    if (widths.at(-1) !== width) widths.push(width);
+  });
+  addEventListener("hashchange", () => {
+    if (location.hash.startsWith("#feed")) {
+      active = false;
+      const top = Number(location.hash.slice(5)) * 256;
+      scrollTo({top, behavior:"instant"});
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        document.title = location.hash + " " + scrollY;
+      }));
+      return;
+    }
+    active = location.hash.startsWith("#start");
+    if (active) {
+      scrollTo({top:0, behavior:"instant"});
+      if (checkTitle) {
+        const round = Math.floor(Number(location.hash.slice(6)) / 2) % Number(params.get("rounds"));
+        layoutDelay = round % 2 ? 115 : 33;
+      }
+      videoFrames = 0;
+      widths = [innerWidth];
+      work = 0;
+      frames = [];
+      start = performance.now();
+      requestAnimationFrame(record);
+      document.title = location.hash;
+    } else {
+      const rect = video?.getBoundingClientRect();
+      const centerError = rect ? Math.abs((rect.left + rect.right - innerWidth) / 2) : 0;
+      document.title = location.hash + " " + JSON.stringify({widths, work, frames, final:innerWidth, videoFrames, centerError, layoutDelay});
+    }
+  });
+  if (!video) document.title = "ready";
+</script>

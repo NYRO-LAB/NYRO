@@ -1,0 +1,189 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+:root, body, #preferences-stack, .main-content {
+  min-width: 0 !important;
+  background: transparent !important;
+}
+#categories, #search-container, #category-zen-marketplace,
+#containersGroup, #browserContainersExtensionContent,
+#browserContainersCheckbox, #browserContainersPreferences {
+  display: none !important;
+}
+.main-content {
+  padding: 0 32px 32px !important;
+  margin: 0 !important;
+}
+.pane-container, #mainPrefPane {
+  min-width: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+:root {
+  --nyro-line: 1px solid var(--nyro-separator-color);
+  --font-size-root: 13px !important;
+  --font-size-small: 12px !important;
+  --font-size-heading-medium: 15px !important;
+  --font-size-heading-small: 14px !important;
+  --font-size-heading-large: 16px !important;
+  --font-size-heading-xlarge: 18px !important;
+  --card-border-radius: 12px !important;
+  --card-padding: 16px !important;
+  --card-box-shadow: none !important;
+  --button-min-height: 28px !important;
+  --button-border-radius: 7px !important;
+  --button-font-size: 13px !important;
+  font: message-box !important;
+}
+body, #mainPrefPane {
+  font: 13px/1.45 "Segoe UI", sans-serif !important;
+}
+@media not (forced-colors: active) {
+  :root {
+    --card-background-color: var(--nyro-card-background) !important;
+    --card-border: var(--nyro-line) !important;
+    --text-color: var(--nyro-text-color) !important;
+    --text-color-deemphasized: var(--nyro-muted-color) !important;
+    --button-background-color: var(--nyro-button-background) !important;
+    --button-background-color-hover: var(--nyro-button-background-hover) !important;
+    --button-text-color: var(--nyro-text-color) !important;
+  }
+  body, #mainPrefPane { color: var(--nyro-text-color) !important; }
+  moz-card { --card-background-color: var(--nyro-card-background) !important; }
+  moz-select {
+    --select-background-color: var(--nyro-button-background) !important;
+    --select-text-color: var(--nyro-text-color) !important;
+    --select-background-color-hover: var(--nyro-button-background-hover) !important;
+    --select-border: 1px solid transparent !important;
+  }
+}
+
+#header-searchResults,
+:root[nyro-direct] setting-pane:not([data-subpanel], [onsearchpane]) > section > moz-page-header {
+  display: none !important;
+}
+setting-pane > section { gap: 24px !important; }
+setting-pane[onsearchpane] > section { gap: 14px !important; }
+setting-group { min-width: 0 !important; }
+setting-group > moz-fieldset::part(description) { padding-inline: 2px; }
+setting-group > moz-fieldset > setting-control > moz-select {
+  flex: none;
+  align-self: stretch;
+}
+setting-group > moz-fieldset {
+  --font-size-heading-medium: 15px !important;
+  --font-size-heading-small: 15px !important;
+  --font-size-heading-large: 15px !important;
+  font-size: 13px !important;
+  line-height: 1.45 !important;
+}
+setting-group > moz-fieldset::part(label) {
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  padding-inline: 2px !important;
+  width: 100% !important;
+  align-items: center !important;
+  gap: 12px !important;
+  min-height: 20px;
+  line-height: 20px !important;
+  box-sizing: border-box;
+}
+setting-group > moz-fieldset::part(label)::after {
+  content: "";
+  flex: 1;
+  border-block-start: var(--nyro-line);
+}
+setting-group > moz-fieldset::part(inputs) {
+  gap: 0 !important;
+  font-size: 13px !important;
+  min-width: 0 !important;
+  border-radius: 12px;
+  border: var(--nyro-line);
+  background: var(--nyro-card-background);
+}
+setting-group > moz-fieldset[hasheading]::part(inputs) {
+  margin-block-start: 10px !important;
+}
+setting-group > moz-fieldset > setting-control:not([hidden]) {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  min-height: 52px !important;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 10px 16px !important;
+  margin: 0 !important;
+  & ~ setting-control:not([hidden]) { border-block-start: var(--nyro-line); }
+  &:has(> :is(moz-box-button, moz-box-link, moz-box-item, moz-box-group, security-privacy-card)) {
+    padding: 0 !important;
+  }
+  & > :is(moz-box-button, moz-box-link, moz-box-item, moz-box-group) {
+    border: 0 !important;
+    outline-offset: -2px;
+    --box-border: none !important;
+    border-radius: 0 !important;
+    &:focus-visible { outline: var(--focus-outline) !important; }
+  }
+  & > moz-box-group { outline: none !important; }
+  & > security-privacy-card {
+    --card-padding: 15px !important;
+    --card-border: none !important;
+    --card-background-color: transparent !important;
+    --card-box-shadow: none !important;
+  }
+}
+:is(moz-box-group, moz-box-button, moz-box-item, moz-box-link) {
+  --box-border-color: var(--nyro-separator-color) !important;
+  --box-padding: 15px 16px !important;
+  --box-icon-size: 16px !important;
+  --box-label-font-weight: 400 !important;
+  --box-label-font-size: 13px !important;
+  --box-description-font-size: 12px !important;
+  min-width: 0;
+}
+moz-box-group > :is(moz-box-item, moz-box-link, moz-box-button) {
+  --box-border: var(--nyro-line) !important;
+}
+moz-select {
+  --select-font-size: 13px !important;
+  --select-min-height: 26px !important;
+  --select-padding-block: 3px !important;
+  --select-space-inline: 10px !important;
+  --select-border-radius: 7px !important;
+  --select-max-width: 100% !important;
+  --select-min-width: 0px !important;
+}
+moz-select[inputlayout="inline-end"]:state(has-label) {
+  --select-max-width: min(52%, 320px) !important;
+}
+moz-select[inputlayout="inline-end"]:not(:state(has-label)) {
+  --select-min-width: 92px !important;
+}
+moz-toggle[inputlayout="inline-end"], moz-select[inputlayout="inline-end"] {
+  width: 100% !important;
+  min-width: 0 !important;
+}
+/* Reset the horizontal font chooser sizing for stacked controls. */
+#defaultFont { flex: none !important; }
+setting-group > moz-fieldset > setting-control[hidden]:has(> moz-message-bar) {
+  margin-block-start: 0 !important;
+}
+setting-control[slot="nested"] {
+  min-width: 0;
+  &:has(> moz-toggle) { padding-block: 4px; }
+  & > moz-toggle { width: 100%; }
+}
+#dialogStack .dialogBox {
+  border-radius: 14px !important;
+  border: var(--nyro-line) !important;
+  box-shadow: 0 4px 12px #0002, 0 16px 48px #0005 !important;
+  overflow: hidden;
+}
+#dialogStack .dialogTitleBar {
+  padding: 9px 12px !important;
+  border-bottom: var(--nyro-line) !important;
+}
+#dialogStack .dialogTitle { font: 600 14px "Segoe UI", sans-serif !important; }
+@media (forced-colors: active) {
+  :root { --nyro-line: 1px solid CanvasText; --nyro-card-background: Canvas !important; }
+}

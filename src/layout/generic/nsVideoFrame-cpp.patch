@@ -1,0 +1,44 @@
+diff --git a/layout/generic/nsVideoFrame.cpp b/layout/generic/nsVideoFrame.cpp
+index befa060268fb9c940661e2345e6fd1b2c5a573b9..6a39edd96d8acd9d7ae5bd2b7b19f77e17a055cf 100644
+--- a/layout/generic/nsVideoFrame.cpp
++++ b/layout/generic/nsVideoFrame.cpp
+@@ -741,6 +741,7 @@ void nsVideoFrame::BuildDisplayList(nsDisplayListBuilder* aBuilder,
+   }
+
+   const bool shouldDisplayPoster = ShouldDisplayPoster();
++  bool appendVideo = HasVideoElement() && !shouldDisplayPoster;
+
+   DisplayListClipState::AutoSaveRestore clipState(aBuilder);
+   auto clipAxes = ShouldApplyOverflowClipping(StyleDisplay());
+@@ -757,12 +758,30 @@ void nsVideoFrame::BuildDisplayList(nsDisplayListBuilder* aBuilder,
+         !shouldDisplayPoster &&
+         nsStyleUtil::ObjectPropsMightCauseOverflow(StylePosition());
+     if (haveRadii || canOverflowWithoutRadii) {
++      // The async image has its own clip. A duplicate clip in page space
++      // can lag the image when the sidebar moves. Keep real crops, rounded
++      // corners and the clip for controls and other descendants.
++      if (appendVideo && !haveRadii && aBuilder->IsPaintingToWindow() &&
++          !aBuilder->IsInTransform() &&
++          StylePosition()->mObjectFit == StyleObjectFit::Cover && HasVideoData()) {
++        auto* image = static_cast<HTMLVideoElement*>(GetContent())->GetImageContainer();
++        if (image && image->IsAsync()) {
++          const auto offset = aBuilder->ToReferenceFrame(this);
++          const auto pixels = PresContext()->AppUnitsPerDevPixel();
++          const auto dest = GetDestRect(GetContentRectRelativeToSelf());
++          if ((dest + offset).ToNearestPixels(pixels) ==
++              (clipRect + offset).ToNearestPixels(pixels)) {
++            aLists.Content()->AppendNewToTop<nsDisplayVideo>(aBuilder, this);
++            appendVideo = false;
++          }
++        }
++      }
+       clipState.ClipContainingBlockDescendants(
+           clipRect + aBuilder->ToReferenceFrame(this),
+           haveRadii ? &radii : nullptr, haveRadii ? &inset : nullptr);
+     }
+   }
+
+-  if (HasVideoElement() && !shouldDisplayPoster) {
++  if (appendVideo) {
+     aLists.Content()->AppendNewToTop<nsDisplayVideo>(aBuilder, this);
+   }

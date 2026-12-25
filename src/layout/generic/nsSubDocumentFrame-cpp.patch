@@ -1,0 +1,58 @@
+diff --git a/layout/generic/nsSubDocumentFrame.cpp b/layout/generic/nsSubDocumentFrame.cpp
+index 82260f70984b69969de11e341e3444feea1e5bac..4ebf56a3512b0329e2d60ad55057cf8ea59c19b8 100644
+--- a/layout/generic/nsSubDocumentFrame.cpp
++++ b/layout/generic/nsSubDocumentFrame.cpp
+@@ -9,6 +9,8 @@
+
+ #include "nsSubDocumentFrame.h"
+
++#include <algorithm>
++
+ #include "RetainedDisplayListBuilder.h"
+ #include "mozilla/ComputedStyleInlines.h"
+ #include "mozilla/PresShell.h"
+@@ -295,12 +297,30 @@ LayoutDeviceIntSize nsSubDocumentFrame::GetInitialSubdocumentSize() const {
+       kFallbackIntrinsicSize, PresContext()->AppUnitsPerDevPixel());
+ }
+
++static bool IsSidebarResize(nsIContent* aContent, nsPresContext* aContext) {
++  return aContext->IsChrome() && aContent &&
++         aContent->IsXULElement(nsGkAtoms::browser) &&
++         aContent->AsElement()->HasAttribute(u"nyro-viewport"_ns);
++}
++
+ LayoutDeviceIntSize nsSubDocumentFrame::GetSubdocumentSize() const {
+   if (HasAnyStateBits(NS_FRAME_FIRST_REFLOW)) {
+     return GetInitialSubdocumentSize();
+   }
++  auto size = GetDestRect().Size();
++  if (IsSidebarResize(GetContent(), PresContext())) {
++    // The browser's used width stays at the clip. Its animated preferred
++    // width gives the remote page a short head start on the next layout.
++    const auto& width = StylePosition()->mWidth;
++    if (size.width > 0 && width.ConvertsToLength()) {
++      const nscoord lead = std::min<nscoord>(48 * AppUnitsPerCSSPixel(),
++                                             size.width / 20);
++      size.width = std::clamp(width.ToLength(), size.width - lead,
++                              size.width + lead);
++    }
++  }
+   return LayoutDeviceIntSize::FromAppUnitsRounded(
+-      GetDestRect().Size(), PresContext()->AppUnitsPerDevPixel());
++      size, PresContext()->AppUnitsPerDevPixel());
+ }
+
+ static void WrapBackgroundColorInOwnLayer(nsDisplayListBuilder* aBuilder,
+@@ -1326,9 +1346,11 @@ WebRenderCommandsResult nsDisplayRemote::CreateWebRenderCommands(
+   auto rect = LayoutDeviceRect::FromAppUnits(destRect, auPerDevPixel);
+   rect += mOffset;
+
++  const bool sidebarResize =
++      IsSidebarResize(mFrame->GetContent(), mFrame->PresContext());
+   aBuilder.PushIFrame(rect, !BackfaceIsHidden(),
+                       mozilla::wr::AsPipelineId(mPaintData.mLayersId),
+-                      /*ignoreMissingPipelines*/ true);
++                      /*ignoreMissingPipelines*/ true, sidebarResize);
+
+   return Ok();
+ }

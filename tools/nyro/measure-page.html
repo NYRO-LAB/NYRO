@@ -1,0 +1,60 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>ready</title>
+<style>body{margin:0;background:#222} video{width:100%;height:100vh}</style>
+<video src="clip.mp4" autoplay muted loop playsinline></video>
+<script>
+  const video = document.querySelector("video");
+  video.ontimeupdate = () => {
+    if (!video.paused && video.currentTime > .25) {
+      document.title = "playing";
+      video.ontimeupdate = null;
+    }
+  };
+  // Hold references so GC cannot evict the test images.
+  const photos = [];
+  window.onhashchange = async () => {
+    if (location.hash === "#heartbeat") {
+      const before = video.getVideoPlaybackQuality().totalVideoFrames;
+      video.ontimeupdate = () => {
+        if (!video.paused && video.getVideoPlaybackQuality().totalVideoFrames > before) {
+          video.ontimeupdate = null;
+          document.title = "heartbeat";
+        }
+      };
+      return;
+    }
+    if (location.hash === "#revisit") {
+      const photo = photos.at(-2);
+      await photo.decode();
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(photo, 128, 128, 1, 1, 0, 0, 1, 1);
+      const rgb = ctx.getImageData(0, 0, 1, 1).data;
+      if (rgb[0] > 240 && rgb[1] > 240 && rgb[2] > 240 && !video.paused) {
+        video.addEventListener("timeupdate", () => document.title = "revisited", {once: true});
+      }
+      return;
+    }
+    if (location.hash !== "#photos") return;
+    const canvas = document.createElement("canvas");
+    canvas.width = 1920;
+    canvas.height = 1080;
+    const ctx = canvas.getContext("2d");
+    for (let i = 0; i < 96; i++) {
+      ctx.fillStyle = "hsl(" + i * 3 + ", 60%, 50%)";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(i, i, 128, 128);
+      const photo = new Image();
+      photo.src = URL.createObjectURL(await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg")));
+      await photo.decode();
+      photos.push(photo);
+    }
+    const visible = photos.at(-1);
+    visible.style = "position:fixed;top:0;left:0;width:1920px;height:1080px;clip-path:inset(0 90% 90% 0)";
+    document.body.append(visible);
+    document.title = "decoded";
+  };
+</script>

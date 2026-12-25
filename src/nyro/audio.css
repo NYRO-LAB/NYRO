@@ -1,0 +1,112 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+/* CSS animation only. No audio samples are read. */
+@keyframes nyro-audio-wave {
+  0%, 100% { mask-size: 60px 30%, 60px 60%, 60px 95%, 60px 45%, 60px 75%, 60px 50%; }
+  20% { mask-size: 60px 65%, 60px 85%, 60px 45%, 60px 75%, 60px 35%, 60px 85%; }
+  40% { mask-size: 60px 45%, 60px 35%, 60px 75%, 60px 95%, 60px 60%, 60px 35%; }
+  60% { mask-size: 60px 85%, 60px 65%, 60px 30%, 60px 55%, 60px 90%, 60px 65%; }
+  80% { mask-size: 60px 55%, 60px 90%, 60px 60%, 60px 25%, 60px 50%, 60px 80%; }
+}
+
+@media (not -moz-pref("nyro.tabs.audioIndicator", "standard")) and (not (forced-colors: active)) {
+  #tabbrowser-tabs[orient="vertical"] .tabbrowser-tab:is([soundplaying], [muted], [activemedia-blocked]):not(
+      [crashed], [sharing], [zen-glance-tab], [closing]) > .tab-stack > .tab-content {
+    & > .tab-audio-button { display: none !important; }
+    & > .tab-icon-stack > .tab-icon-overlay {
+      display: flex !important;
+      position: relative !important;
+      place-self: center;
+      inset: -5px auto auto !important;
+      inset-inline-end: -5px !important;
+      box-sizing: border-box;
+      width: 15px !important;
+      height: 15px !important;
+      padding: 2px !important;
+      color: white !important;
+      fill: currentColor;
+      -moz-context-properties: fill;
+      background: #232529 !important;
+      outline: 1px solid #ffffff36 !important;
+      outline-offset: -1px;
+      border-radius: 50% !important;
+      cursor: pointer;
+      z-index: 2;
+      pointer-events: auto !important;
+      list-style-image: url("chrome://browser/skin/tabbrowser/tab-audio-playing-small.svg") !important;
+      &[muted] {
+        background-color: #963c46 !important;
+        list-style-image: url("chrome://browser/skin/tabbrowser/tab-audio-muted-small.svg") !important;
+      }
+      &[activemedia-blocked] {
+        list-style-image: url("chrome://browser/skin/tabbrowser/tab-audio-blocked-small.svg") !important;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        transition: scale 100ms ease-out, opacity 100ms ease-out;
+      }
+      &:hover { scale: 1.18; }
+    }
+
+    @media -moz-pref("nyro.tabs.audioIndicator", "wave") or -moz-pref("nyro.tabs.audioIndicator", "strong") {
+      & > .tab-icon-stack > .tab-icon-overlay:not([activemedia-blocked]) {
+        inset: 0 !important;
+        width: var(--nyro-essential-icon, 16px) !important;
+        height: var(--nyro-essential-icon, 16px) !important;
+        &:not([muted]) { opacity: 0; }
+      }
+      &:hover > .tab-icon-stack > .tab-icon-overlay { opacity: 1 !important; }
+      &:hover > .tab-icon-stack > .tab-icon-image { opacity: 0 !important; }
+    }
+  }
+
+  @media -moz-pref("nyro.tabs.audioIndicator", "wave") or -moz-pref("nyro.tabs.audioIndicator", "strong") {
+    /* Clip to the painted tile, which is shorter than the tab. */
+    #tabbrowser-tabs[orient="vertical"] .tabbrowser-tab:is([soundplaying], [muted]):not(
+        [activemedia-blocked], [crashed], [sharing], [zen-glance-tab], [closing]) > .tab-stack > .tab-background {
+      position: relative;
+      overflow: hidden;
+      & > .tab-loading-burst {
+        display: block !important;
+        position: absolute;
+        inset: var(--zen-essential-bg-margin, 0px);
+        border-radius: inherit;
+        overflow: hidden;
+        pointer-events: none;
+        &::after {
+          content: "";
+          position: absolute;
+          inset-inline: 1px;
+          bottom: 1px;
+          height: min(19px, 54%);
+          background: currentColor;
+          opacity: .2;
+          --bar: url("chrome://browser/content/nyro/audio-wave.svg");
+          mask-image: var(--bar), var(--bar), var(--bar), var(--bar), var(--bar), var(--bar);
+          mask-position: center bottom, calc(50% + 10px) bottom, calc(50% + 20px) bottom,
+            calc(50% + 30px) bottom, calc(50% + 40px) bottom, calc(50% + 50px) bottom;
+          mask-repeat: repeat-x;
+          mask-size: 60px 30%, 60px 60%, 60px 95%, 60px 45%, 60px 75%, 60px 50%;
+          @media -moz-pref("nyro.tabs.audioIndicator", "strong") {
+            opacity: .36;
+          }
+        }
+      }
+      .tabbrowser-tab[muted] > .tab-stack > & > .tab-loading-burst::after {
+        background: light-dark(#a82838, #ff8897);
+        opacity: .26;
+      }
+      @media -moz-pref("nyro.tabs.animateWave") {
+        .tabbrowser-tab[soundplaying]:not([muted], [soundplaying-scheduledremoval], :-moz-window-inactive) > .tab-stack > & > .tab-loading-burst::after {
+          animation: nyro-audio-wave 1.4s steps(7) infinite;
+          animation-play-state: var(--nyro-wave-play, running);
+        }
+      }
+    }
+  }
+}
+:root[zen-compact-mode="true"]:not([zen-renaming-tab="true"]) #navigator-toolbox:not(
+  [zen-has-hover], [zen-user-show], [nyro-paired], [zen-has-empty-tab],
+  [flash-popup], [has-popup-menu], [movingtab], [zen-compact-mode-active]) {
+  @media -moz-pref("zen.view.compact.hide-tabbar") {
+    --nyro-wave-play: paused;
+  }
+}

@@ -1,0 +1,143 @@
+# SPDX-License-Identifier: MPL-2.0
+# Usage has a separate Glean gate even with telemetry and health reports off.
+- name: datareporting.usage.uploadEnabled
+  value: false
+  locked: true
+
+- name: toolkit.telemetry.user_characteristics_ping.opt-out
+  value: true
+  locked: true
+
+- name: toolkit.telemetry.user_characteristics_ping.send-once
+  value: false
+  locked: true
+
+- name: toolkit.telemetry.shutdownPingSender.enabledFirstSession
+  value: false
+  locked: true
+
+- name: toolkit.telemetry.shutdownPingSender.backgroundtask.enabled
+  value: false
+  locked: true
+
+- name: telemetry.fog.test.localhost_port
+  value: 0
+  locked: true
+
+- name: browser.privacySegmentation.preferences.show
+  value: false
+  locked: true
+
+- name: browser.ping-centre.telemetry
+  value: false
+  locked: true
+
+- name: browser.attribution.enabled
+  value: false
+  locked: true
+
+- name: app.normandy.enabled
+  value: false
+  locked: true
+
+- name: nimbus.rollouts.enabled
+  value: false
+  locked: true
+
+- name: browser.tabs.crashReporting.sendReport
+  value: false
+  locked: true
+
+- name: browser.tabs.crashReporting.includeURL
+  value: false
+  locked: true
+
+- name: browser.crashReports.unsubmittedCheck.autoSubmit2
+  value: false
+  locked: true
+
+- name: browser.send_pings
+  value: false
+  locked: true
+
+- name: browser.discovery.enabled
+  value: false
+  locked: true
+
+- name: extensions.getAddons.cache.enabled
+  value: false
+  locked: true
+
+- name: browser.newtabpage.activity-stream.telemetry.privatePing.enabled
+  value: false
+  locked: true
+
+- name: identity.fxaccounts.telemetry.clientAssociationPing.enabled
+  value: false
+  locked: true
+
+- name: identity.fxaccounts.telemetry.clientInfoPing.enabled
+  value: false
+  locked: true
+
+- name: nimbus.telemetry.targetingContextEnabled
+  value: false
+  locked: true
+
+- name: browser.newtabpage.activity-stream.showSponsored
+  value: false
+  locked: true
+
+- name: browser.newtabpage.activity-stream.showSponsoredTopSites
+  value: false
+  locked: true
+
+- name: browser.urlbar.suggest.clipboard
+  value: false
+  locked: true
+
+- name: browser.urlbar.suggest.trending
+  value: false
+  locked: true
+
+- name: browser.urlbar.sponsoredTopSites
+  value: false
+  locked: true
+
+- name: browser.urlbar.quicksuggest.online.enabled
+  value: false
+  locked: true
+
+- name: browser.newtabpage.activity-stream.showWeather
+  value: false
+  locked: true
+
+- name: browser.search.suggest.enabled
+  value: false
+  locked: true
+
+- name: browser.search.suggest.enabled.private
+  value: false
+  locked: true
+
+- name: browser.urlbar.suggest.searches
+  value: false
+  locked: true
+
+- name: browser.region.update.enabled
+  value: false
+
+- name: network.connectivity-service.enabled
+  value: false
+
+- name: network.captive-portal-service.enabled
+  value: false
+
+- name: browser.region.network.url
+  value: ""
+
+- name: network.http.speculative-parallel-limit
+  value: 0
+
+- name: privacy.globalprivacycontrol.enabled
+  value: true

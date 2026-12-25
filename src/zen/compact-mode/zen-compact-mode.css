@@ -1,0 +1,72 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ */
+/* All overrides for compact mode go here */
+
+.zen-toolbar-background {
+  display: none;
+  pointer-events: none;
+
+  overflow: clip;
+  z-index: -1;
+  background: var(--zen-compact-mode-toolbar-background);
+  box-shadow: var(--zen-big-shadow);
+
+  &::before,
+  &::after {
+    outline: 1px solid var(--zen-compact-mode-toolbar-outline-color);
+    outline-offset: -1px;
+    background-attachment: fixed !important;
+  }
+
+  &,
+  &::before,
+  &::after {
+    border-radius: calc(var(--zen-native-inner-radius) - var(--zen-compact-mode-no-padding-radius-fix, 0px));
+  }
+}
+
+/* Paint the same viewport-sized gradient and grain as the docked bar.
+ * Web content sits behind this panel, so keep a legible base under the tint. */
+@media not (forced-colors: active) {
+  #navigator-toolbox #zen-toolbar-background {
+    background-color: light-dark(#ececec, #484848);
+    &::before, &::after {
+      background-size: 100vw 100vh;
+      background-repeat: no-repeat;
+      background-position: left center;
+      :root[zen-right-side="true"] & { background-position: right center; }
+    }
+    @media -moz-pref('zen.theme.acrylic-sidebar') and (not (prefers-reduced-transparency: reduce)) {
+      :root:not([nyro-opaque]) &:not(:-moz-window-inactive) {
+        background-color: light-dark(rgb(236 236 236 / 85%), rgb(72 72 72 / 85%));
+        backdrop-filter: blur(42px);
+      }
+    }
+  }
+}
+
+:root[zen-compact-mode='true']:not([customizing]):not([inDOMFullscreen='true']) {
+
+  &:not([nyro-push]) {
+    @media -moz-pref('zen.view.compact.hide-tabbar') {
+%include ../tabs/zen-tabs/vertical-tabs-topbuttons-fix.css
+      & #urlbar {
+        visibility: visible;
+      }
+%include sidebar.inc.css
+    }
+  }
+
+  @media not -moz-pref('zen.view.compact.animate-sidebar') {
+    #navigator-toolbox, #navigator-toolbox #titlebar {
+      transition: none !important;
+    }
+  }
+
+  @media -moz-pref('zen.view.compact.hide-toolbar') {
+%include toolbar.inc.css
+  }
+}

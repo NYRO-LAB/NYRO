@@ -1,0 +1,24 @@
+diff --git a/gfx/wr/webrender/src/spatial_tree.rs b/gfx/wr/webrender/src/spatial_tree.rs
+index 1ebad898711e759d52ea33741489595b1fd8f78a..b2130f5a737b5d632071ebc52b8dddab4f3129fb 100644
+--- a/gfx/wr/webrender/src/spatial_tree.rs
++++ b/gfx/wr/webrender/src/spatial_tree.rs
+@@ -171,6 +171,11 @@ pub struct SceneSpatialTree {
+     root_reference_frame_index: SpatialNodeIndex,
+
+     updates: SpatialTreeUpdates,
++
++    /// Last height-limited image for this document, keyed by its async
++    /// pipeline and viewport height. Survives spatial node rebuilds.
++    #[cfg_attr(any(feature = "capture", feature = "replay"), serde(skip))]
++    pub(crate) sidebar_media_limit: Option<(PipelineId, f32, LayoutRect)>,
+ }
+
+ impl SpatialNodeContainer for SceneSpatialTree {
+@@ -190,6 +195,7 @@ impl SceneSpatialTree {
+             spatial_nodes: Vec::new(),
+             root_reference_frame_index: SpatialNodeIndex(0),
+             updates: SpatialTreeUpdates::new(),
++            sidebar_media_limit: None,
+         };
+
+         tree.add_root_reference_frame();

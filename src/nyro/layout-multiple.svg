@@ -1,0 +1,49 @@
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="100" viewBox="0 0 160 100">
+  <defs>
+    <linearGradient id="frame" x2="0.75" y2="1">
+      <stop stop-color="#34333e"/><stop offset="1" stop-color="#1b1b22"/>
+    </linearGradient>
+    <linearGradient id="wall" x1="0.15" x2="0.85" y2="1">
+      <stop stop-color="#342365"/><stop offset=".46" stop-color="#6548ae"/><stop offset="1" stop-color="#22235d"/>
+    </linearGradient>
+    <linearGradient id="wave" x2=".3" y2="1">
+      <stop stop-color="#292264"/><stop offset=".75" stop-color="#476bdb"/><stop offset="1" stop-color="#71caff"/>
+    </linearGradient>
+    <linearGradient id="petal" x2=".8" y2=".6">
+      <stop stop-color="#ddaae6"/><stop offset=".28" stop-color="#9663ce"/><stop offset="1" stop-color="#51318a"/>
+    </linearGradient>
+    <clipPath id="page"><rect x="73" y="27" width="165" height="126" rx="8"/></clipPath>
+  </defs>
+  <rect width="160" height="100" rx="8" fill="url(#frame)"/>
+  <g clip-path="url(#page)">
+    <path fill="url(#wall)" d="M0 0h160v100H0z"/>
+    <path fill="url(#wave)" d="M14 0h146v69c-33 10-41-26-82-9S31 100 8 100Z"/>
+    <path fill="url(#petal)" d="M105 100c26-20 1-27 33-56s48-38 62-40v96z"/>
+    <path fill="url(#wave)" d="M136 100c16-34 46-13 68-38v38z"/>
+  </g>
+  <circle cx="10" cy="13" r="3.5" fill="#ff605b"/>
+  <circle cx="21" cy="13" r="3.5" fill="#ffbf43"/>
+  <circle cx="32" cy="13" r="3.5" fill="#34ca5c"/>
+  <path d="M49 9l-4 4 4 4m-4-4h8" stroke="#dad9e0" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <g transform="translate(60 6)">
+    <rect width="115" height="16" rx="5" fill="#555369" stroke="#aba3e3"/>
+    <circle cx="8" cy="7" r="3" stroke="#fff" stroke-width="1.25" fill="none"/>
+    <path d="M10 9l3 3" stroke="#fff" stroke-width="1.25"/>
+    <rect x="17" y="6.5" width="65" height="3" rx="1.5" fill="#d2cfea"/>
+  </g>
+  <g transform="translate(6 34)">
+    <rect width="60" height="18" rx="5" fill="#585764"/>
+    <rect x="6" y="4" width="10" height="10" rx="3" fill="#ff716c"/>
+    <path d="M10 6.5v5l4-2.5z" fill="#fff"/>
+    <circle cx="11" cy="30" r="5" fill="#61c1ff"/>
+    <path d="M6 30h10m-5-5q-5 5 0 10 5-5 0-10" fill="none" stroke="#213862"/>
+    <rect x="6" y="46" width="10" height="10" rx="3" fill="#58d8ae"/>
+    <g fill="#e1dfeb">
+      <rect x="22" y="7" width="31" height="4" rx="2"/>
+      <rect x="22" y="28" width="24" height="4" rx="2" opacity=".65"/>
+      <rect x="22" y="49" width="30" height="4" rx="2" opacity=".65"/>
+    </g>
+  </g>
+  <rect x=".5" y=".5" width="159" height="99" rx="7.5" stroke="#ffffff30" fill="none"/>
+</svg>

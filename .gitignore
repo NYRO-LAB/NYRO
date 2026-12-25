@@ -1,0 +1,44 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+.dotbuild/
+/.local/
+/*.md
+!/README.md
+!/SECURITY.md
+/docs/*
+!/docs/privacy.md
+!/docs/assets/
+/docs/assets/*
+!/docs/assets/nyro-home.png
+*.bundle
+engine/
+firefox-*/
+node_modules/
+.surfer/
+.tokens-studio/
+
+__pycache__/
+dist/
+
+windsign-temp/
+venv/
+
+!firefox-cache/
+win-cross/
+
+!firefox-patches/
+target/
+.vscode/
+
+locales/firefox-l10n/
+
+!src/toolkit/themes/shared/design-system/dist/
+.DS_Store
+
+mozconfig
+
+/build/signing/
+
+bloat-dump.log

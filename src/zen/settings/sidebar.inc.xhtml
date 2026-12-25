@@ -1,0 +1,87 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+    <html:nav id="zen-settings-sidebar">
+#ifdef XP_MACOSX
+#include ../../browser/base/content/titlebar-items.inc.xhtml
+#endif
+      <html:label id="zen-settings-filter-box">
+        <html:img src="chrome://browser/skin/zen-icons/search-glass.svg" alt=""/>
+        <html:input id="zen-settings-filter" type="search" data-l10n-id="zen-settings-window-filter"/>
+      </html:label>
+      <html:div id="zen-settings-categories" role="tablist" aria-orientation="vertical">
+        <html:button class="zen-settings-category" role="tab" data-pane="general" aria-controls="zen-settings-pane-general">
+          <html:img src="chrome://browser/skin/zen-icons/settings.svg" alt=""/>
+          <html:span data-l10n-id="zen-settings-window-pane-general"/>
+        </html:button>
+#include ../../nyro/category.inc.xhtml
+        <html:button class="zen-settings-category" role="tab" data-pane="paneHome" data-native="paneHome" aria-controls="nyro-native">
+          <html:img src="chrome://browser/skin/zen-icons/home.svg" alt=""/>
+          <html:span data-l10n-id="nyro-nav-home"/>
+        </html:button>
+        <html:button class="zen-settings-category" role="tab" data-pane="paneDownloads" data-native="paneDownloads" aria-controls="nyro-native">
+          <html:img src="chrome://browser/skin/zen-icons/downloads.svg" alt=""/>
+          <html:span data-l10n-id="nyro-nav-files"/>
+        </html:button>
+        <html:hr class="nyro-nav-divider" role="presentation"/>
+        <html:button class="zen-settings-category" role="tab" data-pane="appearance" aria-controls="zen-settings-pane-appearance">
+          <html:img src="chrome://browser/skin/zen-icons/palette.svg" alt=""/>
+          <html:span data-l10n-id="nyro-nav-appearance"/>
+        </html:button>
+        <html:button class="zen-settings-category" role="tab" data-pane="tabs" aria-controls="zen-settings-pane-tabs">
+          <html:img src="chrome://browser/skin/zen-icons/tab.svg" alt=""/>
+          <html:span data-l10n-id="zen-settings-window-pane-tabs"/>
+        </html:button>
+        <html:button class="zen-settings-category" role="tab" data-pane="links" aria-controls="zen-settings-pane-links">
+          <html:img src="chrome://browser/skin/zen-icons/link.svg" alt=""/>
+          <html:span data-l10n-id="nyro-nav-links"/>
+        </html:button>
+        <html:button class="zen-settings-category" role="tab" data-pane="search" aria-controls="zen-settings-pane-search">
+          <html:img src="chrome://browser/skin/zen-icons/search-glass.svg" alt=""/>
+          <html:span data-l10n-id="zen-settings-window-pane-search"/>
+        </html:button>
+        <html:hr class="nyro-nav-divider" role="presentation"/>
+        <html:button class="zen-settings-category" role="tab" data-pane="language" aria-controls="zen-settings-pane-language">
+          <html:img src="chrome://browser/skin/zen-icons/translations.svg" alt=""/>
+          <html:span data-l10n-id="zen-settings-window-pane-language"/>
+        </html:button>
+        <html:button class="zen-settings-category" role="tab" data-pane="shortcuts" aria-controls="zen-settings-pane-shortcuts">
+          <html:img src="chrome://browser/skin/zen-icons/text-title-case.svg" alt=""/>
+          <html:span data-l10n-id="zen-settings-window-pane-shortcuts"/>
+        </html:button>
+        <html:button class="zen-settings-category" role="tab" data-pane="paneAccessibility" data-native="paneAccessibility" aria-controls="nyro-native">
+          <html:img src="chrome://browser/skin/preferences/category-accessibility.svg" alt=""/>
+          <html:span data-l10n-id="nyro-nav-accessibility"/>
+        </html:button>
+        <html:button class="zen-settings-category" role="tab" data-pane="advanced" aria-controls="zen-settings-pane-advanced">
+          <html:img src="chrome://browser/skin/zen-icons/sliders.svg" alt=""/>
+          <html:span data-l10n-id="nyro-nav-advanced"/>
+        </html:button>
+        <html:hr class="nyro-nav-divider" role="presentation"/>
+        <html:button class="zen-settings-category" role="tab" data-pane="panePrivacy" data-native="panePrivacy" aria-controls="nyro-native">
+          <html:img src="chrome://browser/skin/zen-icons/security.svg" alt=""/>
+          <html:span data-l10n-id="nyro-nav-privacy"/>
+        </html:button>
+        <html:button class="zen-settings-category" role="tab" data-pane="panePasswordsAutofill" data-native="panePasswordsAutofill" aria-controls="nyro-native">
+          <html:img src="chrome://browser/skin/zen-icons/passwords.svg" alt=""/>
+          <html:span data-l10n-id="nyro-nav-passwords"/>
+        </html:button>
+        <html:button class="zen-settings-category" role="tab" data-pane="panePermissionsData" data-native="panePermissionsData" aria-controls="nyro-native">
+          <html:img src="chrome://browser/skin/zen-icons/permissions.svg" alt=""/>
+          <html:span data-l10n-id="nyro-nav-permissions"/>
+        </html:button>
+        <html:hr class="nyro-nav-divider" role="presentation"/>
+        <html:button class="zen-settings-category" role="tab" data-pane="paneSync" data-native="paneSync" aria-controls="nyro-native">
+          <html:img src="chrome://browser/skin/zen-icons/bookmark-star-on-tray.svg" alt=""/>
+          <html:span data-l10n-id="nyro-nav-sync"/>
+        </html:button>
+      </html:div>
+
+      <html:div id="zen-settings-links">
+        <html:button class="zen-settings-category" data-action="open-about">
+          <html:img src="chrome://browser/skin/zen-icons/info.svg" alt=""/>
+          <html:span data-l10n-id="zen-settings-window-link-about"/>
+        </html:button>
+      </html:div>
+    </html:nav>

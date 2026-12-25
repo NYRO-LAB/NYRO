@@ -1,0 +1,19 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+:root[dialogroot], :root {
+  --font-size-root: 13px;
+  --font-size-small: 12px;
+  --button-min-height: 30px;
+  --button-border-radius: 7px;
+  --button-font-size: 13px;
+  --input-text-min-height: 30px;
+  --input-text-border-radius: 7px;
+  font: 13px/1.45 "Segoe UI", sans-serif;
+}
+@media not (forced-colors: active) {
+  :root {
+    --button-background-color: light-dark(#0001, #ffffff17);
+    --button-background-color-hover: light-dark(#0002, #ffffff24);
+    --border-color: light-dark(#0002, #fff2);
+  }
+  :is(richlistbox, tree) { border-radius: 9px; }
+}

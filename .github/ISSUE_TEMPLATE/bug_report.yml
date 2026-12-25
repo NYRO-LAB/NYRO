@@ -1,0 +1,42 @@
+name: NYRO bug report
+description: Report a problem with NYRO on Windows.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check existing issues first. Remove personal information from screenshots and examples.
+        Keep passwords, cookies, browser profiles and private browsing history out of the report.
+  - type: input
+    id: version
+    attributes:
+      label: NYRO version
+      description: Open Settings → About NYRO. Include the build number if available.
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Windows version and display scale
+      placeholder: Windows 11, 125%
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce this?
+      description: Include relevant settings, such as the sidebar position and where the address bar appears.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead?
+      description: Mention how often it happens and include a cropped screenshot if useful.
+    validations:
+      required: true

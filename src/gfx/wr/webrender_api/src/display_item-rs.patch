@@ -1,0 +1,13 @@
+diff --git a/gfx/wr/webrender_api/src/display_item.rs b/gfx/wr/webrender_api/src/display_item.rs
+index 3d9ad674f4985fe69ed574666797576fc5190711..2c4af3e87779f904c5912ceb5b54fe48c6fc4faa 100644
+--- a/gfx/wr/webrender_api/src/display_item.rs
++++ b/gfx/wr/webrender_api/src/display_item.rs
+@@ -2004,6 +2004,8 @@ pub struct IframeDisplayItem {
+     pub space_and_clip: SpaceAndClipInfo,
+     pub pipeline_id: PipelineId,
+     pub ignore_missing_pipeline: bool,
++    #[serde(default)]
++    pub sidebar_resize: bool,
+ }
+
+ /// An image drawn over `bounds`, either stretched to fill it or tiled across

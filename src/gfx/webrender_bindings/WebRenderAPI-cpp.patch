@@ -1,0 +1,23 @@
+diff --git a/gfx/webrender_bindings/WebRenderAPI.cpp b/gfx/webrender_bindings/WebRenderAPI.cpp
+index 77089ef2580a29d1e4ed29c6489eaa2ceed5bbfd..3325e49c3de685d28956f734499087b5e65011a0 100644
+--- a/gfx/webrender_bindings/WebRenderAPI.cpp
++++ b/gfx/webrender_bindings/WebRenderAPI.cpp
+@@ -1750,7 +1750,8 @@ void DisplayListBuilder::PushYCbCrInterleavedImage(
+ void DisplayListBuilder::PushIFrame(const LayoutDeviceRect& aDevPxBounds,
+                                     bool aIsBackfaceVisible,
+                                     PipelineId aPipeline,
+-                                    bool aIgnoreMissingPipeline) {
++                                    bool aIgnoreMissingPipeline,
++                                    bool aSidebarResize) {
+   // If the incoming bounds size has decimals (As it could when zoom is
+   // involved), and is pushed straight through here, the compositor would end up
+   // calculating the destination rect to paint the rendered iframe into
+@@ -1766,7 +1767,7 @@ void DisplayListBuilder::PushIFrame(const LayoutDeviceRect& aDevPxBounds,
+   const auto bounds = wr::ToLayoutRect(snapped);
+   wr_dp_push_iframe(mWrState, bounds, bounds, aIsBackfaceVisible,
+                     &mCurrentSpaceAndClipChain, aPipeline,
+-                    aIgnoreMissingPipeline);
++                    aIgnoreMissingPipeline, aSidebarResize);
+ }
+
+ void DisplayListBuilder::PushBorder(

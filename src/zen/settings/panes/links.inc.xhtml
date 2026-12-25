@@ -1,0 +1,51 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+        <html:section id="zen-settings-pane-links" class="zen-settings-pane" role="tabpanel" data-pane="links" hidden="hidden">
+          <html:div class="zen-settings-group">
+            <html:h2 data-l10n-id="zen-settings-window-glance-header"/>
+            <html:p class="zen-settings-note" data-l10n-id="zen-settings-window-glance-description"/>
+            <html:div class="zen-settings-card">
+              <html:div class="zen-settings-row zen-settings-toggle-row">
+                <html:span id="zen-settings-glance-trigger-label" class="zen-settings-row-text"/>
+                <html:moz-toggle id="zen-settings-glance-trigger" class="zen-settings-toggle"/>
+              </html:div>
+              <html:div class="zen-settings-row zen-settings-toggle-row">
+                <html:span class="zen-settings-row-text">
+                  <html:span data-l10n-id="zen-settings-window-glance-external-links"/>
+                  <html:span class="zen-settings-row-description" data-l10n-id="zen-settings-window-glance-external-links-note"/>
+                </html:span>
+                <html:moz-toggle class="zen-settings-toggle" data-pref="zen.glance.open-essential-external-links"/>
+              </html:div>
+            </html:div>
+          </html:div>
+
+          <html:div class="zen-settings-group">
+            <html:h2 data-l10n-id="nyro-routes"/>
+            <html:p class="zen-settings-note" data-l10n-id="zen-settings-window-space-routing"/>
+            <html:div id="nyro-routes" class="zen-settings-card">
+              <html:div class="zen-settings-row">
+                <html:label class="zen-settings-row-text" for="nyro-external" data-l10n-id="nyro-routes-external"/>
+                <html:select id="nyro-external" disabled="disabled"/>
+              </html:div>
+              <html:div class="zen-settings-row">
+                <html:button class="zen-settings-button" id="nyro-add-route" disabled="disabled" data-l10n-id="nyro-routes-add"/>
+              </html:div>
+            </html:div>
+            <html:template id="nyro-route-template">
+              <html:div class="zen-settings-row nyro-route">
+                <html:select class="nyro-match" data-l10n-id="nyro-routes-match">
+                  <html:option value="contains" data-l10n-id="nyro-routes-contains"/>
+                  <html:option value="equal-to" data-l10n-id="nyro-routes-equal"/>
+                  <html:option value="regex" data-l10n-id="nyro-routes-regex"/>
+                </html:select>
+                <html:input type="text" spellcheck="false" placeholder="example.org" data-l10n-id="nyro-routes-reference"/>
+                <html:select class="nyro-target" data-l10n-id="nyro-routes-target"/>
+                <html:button class="zen-settings-button nyro-save" data-l10n-id="nyro-routes-save" disabled="disabled"/>
+                <html:button class="zen-settings-button nyro-remove" data-l10n-id="nyro-routes-remove"/>
+                <html:span role="alert" hidden="hidden" data-l10n-id="nyro-routes-invalid"/>
+              </html:div>
+            </html:template>
+          </html:div>
+        </html:section>

@@ -1,0 +1,56 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<style>
+body { background:#15171a; color:white; margin:0; font:16px system-ui; overflow-anchor:none }
+header { position:sticky; top:0; background:#15171aad; padding:16px; backdrop-filter:blur(16px); z-index:1 }
+main { margin:auto; width:min(600px,75vw); position:relative; height:1500000px }
+article { position:absolute; width:100%; height:470px; border-bottom:1px solid #444 }
+video,canvas { width:100%; height:350px; border-radius:16px; object-fit:cover }
+aside { position:absolute; left:32px; width:32px; top:0; height:1500000px;
+  background:repeating-linear-gradient(#00f 0 128px,#ff0 128px 256px) }
+</style>
+<header>NYRO / Local scroll test</header>
+<main></main><aside></aside>
+<script>
+  const grid = document.querySelector("main");
+  const rows = new Map();
+  function update() {
+    const first = Math.max(0, Math.floor(scrollY / 480) - 1);
+    for (const [i,row] of rows) {
+      if (i>=first && i<first+6) continue;
+      row.remove();
+      rows.delete(i);
+    }
+    for (let i=first; i<first+6; i++) {
+      if (rows.has(i)) continue;
+      const row=document.createElement("article");
+      row.style.transform="translateY(" + i*480 + "px)";
+      const text=document.createElement("p");
+      text.textContent="Local item " + i;
+      row.append(text);
+      if (i%4===0) {
+        const video=document.createElement("video");
+        video.muted=video.loop=video.autoplay=true;
+        video.src="clip.mp4";
+        row.append(video);
+      } else {
+        const canvas=document.createElement("canvas");
+        canvas.width=900;
+        canvas.height=525;
+        const ctx=canvas.getContext("2d");
+        ctx.fillStyle="hsl("+i*31+" 55% 40%)";
+        ctx.fillRect(0,0,900,525);
+        ctx.fillStyle="white";
+        ctx.font="bold 80px system-ui";
+        ctx.fillText(i,72,200);
+        row.append(canvas);
+      }
+      grid.append(row);
+      rows.set(i,row);
+    }
+    document.title="Scroll " + scrollY;
+  }
+  addEventListener("scroll",update);
+  update();
+</script>
