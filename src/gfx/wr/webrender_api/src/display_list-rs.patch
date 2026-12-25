@@ -1,0 +1,51 @@
+diff --git a/gfx/wr/webrender_api/src/display_list.rs b/gfx/wr/webrender_api/src/display_list.rs
+index 2bea169c8d8e7430bddce9643dc20c956dbbf991..734dab483ec12b54db701ac72f416d3f952167ae 100644
+--- a/gfx/wr/webrender_api/src/display_list.rs
++++ b/gfx/wr/webrender_api/src/display_list.rs
+@@ -274,6 +274,9 @@ pub struct BuiltDisplayListDescriptor {
+     /// Reported as a profiler counter rather than asserted, since it is a producer
+     /// bug rather than a WebRender one. See bug 2059570.
+     pub off_grid_coords: u32,
++    /// Assigned by the compositor from the same transaction as the list.
++    #[serde(default)]
++    pub painted_viewport: LayoutSize,
+ }
+
+
+@@ -3301,6 +3304,20 @@ impl DisplayListBuilder {
+         space_and_clip: &di::SpaceAndClipInfo,
+         pipeline_id: PipelineId,
+         ignore_missing_pipeline: bool
++    ) {
++        self.push_resizing_iframe(
++            bounds, clip_rect, space_and_clip, pipeline_id, ignore_missing_pipeline, false,
++        );
++    }
++
++    pub fn push_resizing_iframe(
++        &mut self,
++        bounds: LayoutRect,
++        clip_rect: LayoutRect,
++        space_and_clip: &di::SpaceAndClipInfo,
++        pipeline_id: PipelineId,
++        ignore_missing_pipeline: bool,
++        sidebar_resize: bool,
+     ) {
+         let offset = self.accumulated_scroll_offset(space_and_clip.spatial_id);
+         let clip = self.intern_rect_clip();
+@@ -3311,6 +3328,7 @@ impl DisplayListBuilder {
+             space_and_clip: *space_and_clip,
+             pipeline_id,
+             ignore_missing_pipeline,
++            sidebar_resize,
+         });
+         self.push_item(&item);
+     }
+@@ -3669,6 +3687,7 @@ impl DisplayListBuilder {
+                     total_clip_nodes: self.next_clip_index,
+                     total_spatial_nodes: self.next_spatial_index,
+                     off_grid_coords: self.off_grid_coords,
++                    painted_viewport: LayoutSize::zero(),
+                 },
+                 payload,
+                 delta,

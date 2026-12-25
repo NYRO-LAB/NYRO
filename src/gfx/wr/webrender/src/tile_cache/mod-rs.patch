@@ -1,0 +1,24 @@
+diff --git a/gfx/wr/webrender/src/tile_cache/mod.rs b/gfx/wr/webrender/src/tile_cache/mod.rs
+index 099e71cd8550dab52795b0917ded207e40038f37..c962fda8fe126fcf05f9f668e95d37d9191e7580 100644
+--- a/gfx/wr/webrender/src/tile_cache/mod.rs
++++ b/gfx/wr/webrender/src/tile_cache/mod.rs
+@@ -1354,6 +1354,7 @@ impl TileCacheInstance {
+     ) {
+         let surface = &frame_state.surfaces[surface_index.0];
+         let pic_rect = surface.unclipped_local_rect;
++        let raster_scale = surface.device_pixel_scale.0;
+
+         self.surface_index = surface_index;
+         self.visibility_node_index = surface.raster_spatial_node_index;
+@@ -1599,6 +1600,11 @@ impl TileCacheInstance {
+         if frame_context.config.low_quality_pinch_zoom {
+             raster_to_device.scale.x /= self.current_raster_scale;
+             raster_to_device.scale.y /= self.current_raster_scale;
++        } else if self.slice_flags.contains(SliceFlags::SIDEBAR_RESIZE) && raster_scale > 0.0 {
++            // Tile origins and pixels must use the same uniform scale. Otherwise
++            // the vertical error starts over at each tile boundary.
++            raster_to_device.scale.x /= raster_scale;
++            raster_to_device.scale.y /= raster_scale;
+         } else {
+             raster_to_device.scale.x = 1.0;
+             raster_to_device.scale.y = 1.0;

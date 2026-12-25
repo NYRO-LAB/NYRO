@@ -33,7 +33,8 @@ if(!$env:MOZ_SOURCE_CHANGESET){throw 'Missing source revision'}
 # Build.ps1 replaces these resources in the application archive.
 $overrides = 'src/nyro/Windows.mjs','src/nyro/NYROUpdate.sys.mjs','src/zen/common/modules/ZenStartup.mjs',
              'src/nyro/browser.css','src/zen/compact-mode/ZenCompactMode.mjs'
-$exclude = $overrides | ForEach-Object { ":(exclude)$_" }
+Test-NYROViewportSource
+$exclude = ($overrides + $viewportPatches) | ForEach-Object { ":(exclude)$_" }
 git -C $root diff --quiet $env:MOZ_SOURCE_CHANGESET -- src configs tools/nyro/mozconfig.win @exclude
 if($LASTEXITCODE){throw 'Baseline source or configuration changed'}
 Push-Location -LiteralPath "$root\engine"

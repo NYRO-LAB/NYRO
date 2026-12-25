@@ -1,0 +1,290 @@
+diff --git a/gfx/wr/webrender/src/scene_building.rs b/gfx/wr/webrender/src/scene_building.rs
+index 2d310da76a634ae318ec72341d42656656b9f7e8..785b6b7d4cdf29dc0711b73a63e7e5bbd6654149 100644
+--- a/gfx/wr/webrender/src/scene_building.rs
++++ b/gfx/wr/webrender/src/scene_building.rs
+@@ -379,9 +379,22 @@ bitflags! {
+         const IS_SCROLLBAR = 1;
+         /// Represents an atomic container (can't split out compositor surfaces in this slice)
+         const IS_ATOMIC = 2;
++        /// The root content frame is matching the width of a moving sidebar.
++        const SIDEBAR_RESIZE = 4;
+     }
+ }
+
++// A shrunk scroll surface must still cover the whole viewport.
++const SIDEBAR_MAX_SCALE: f32 = 1.25;
++
++#[derive(Clone, Copy)]
++struct SidebarMedia {
++    scroll: SpatialId,
++    image: PipelineId,
++    top: f32,
++    scale: f32,
++}
++
+ /// A structure that converts a serialized display list into a form that WebRender
+ /// can use to later build a frame. This structure produces a BuiltScene. Public
+ /// members are typically those that are destructured into the BuiltScene.
+@@ -439,6 +452,9 @@ pub struct SceneBuilder<'a> {
+     /// caching slices to only the top-level content frame.
+     iframe_size: Vec<LayoutSize>,
+
++    sidebar_scale: f32,
++    sidebar_media: Option<SidebarMedia>,
++
+     /// Clip-chain for root iframes applied to any tile caches created within this iframe
+     root_iframe_clip: Option<ClipId>,
+
+@@ -540,6 +556,8 @@ impl<'a> SceneBuilder<'a> {
+             clip_store: mem::take(&mut recycler.clip_store),
+             interners,
+             iframe_size: mem::take(&mut recycler.iframe_size),
++            sidebar_scale: 1.0,
++            sidebar_media: None,
+             root_iframe_clip: None,
+             quality_settings: view.quality_settings,
+             tile_cache_builder: TileCacheBuilder::new(
+@@ -828,10 +846,39 @@ impl<'a> SceneBuilder<'a> {
+         dl: &BuiltDisplayList,
+         pipeline_id: PipelineId,
+     ) {
++        let media = self.sidebar_media_resize(dl);
+         dl.iter_spatial_tree(|item| {
+             match item {
+                 SpatialTreeItem::ScrollFrame(descriptor) => {
+-                    let parent_space = self.get_space(descriptor.parent_space);
++                    let mut parent_space = self.get_space(descriptor.parent_space);
++                    if let Some(video) = media.filter(|v| v.scroll == descriptor.scroll_frame_id) {
++                        let page = self.iframe_size[0];
++                        let port = descriptor.frame_rect;
++                        if (port.width() - page.width).abs() <= 2.0
++                            && (port.height() - page.height).abs() <= 2.0
++                            && descriptor.external_scroll_offset.y.abs() <= 1.0
++                            && descriptor.content_rect.height() >= page.height * SIDEBAR_MAX_SCALE
++                        {
++                            // Keep the viewport clip and fixed elements outside
++                            // the temporary scale of the scrolling content.
++                            let mut scale = LayoutTransform::scale(1.0, video.scale, 1.0);
++                            scale.m42 = video.top * (1.0 - video.scale);
++                            parent_space = self.spatial_tree.add_reference_frame(
++                                parent_space,
++                                TransformStyle::Flat,
++                                PropertyBinding::Value(scale),
++                                ReferenceFrameKind::Transform {
++                                    is_2d_scale_translation: true,
++                                    should_snap: true,
++                                    paired_with_perspective: false,
++                                },
++                                LayoutVector2D::zero(),
++                                pipeline_id,
++                                false,
++                            );
++                            self.sidebar_media = Some(video);
++                        }
++                    }
+                     self.build_scroll_frame(
+                         descriptor,
+                         parent_space,
+@@ -1022,6 +1069,8 @@ impl<'a> SceneBuilder<'a> {
+                     self.clip_tree_builder.pop_clip();
+
+                     if self.iframe_size.is_empty() {
++                        self.sidebar_scale = 1.0;
++                        self.sidebar_media = None;
+                         assert!(self.root_iframe_clip.is_some());
+                         self.root_iframe_clip = None;
+                         self.add_tile_cache_barrier_if_needed(SliceFlags::empty());
+@@ -1177,6 +1226,119 @@ impl<'a> SceneBuilder<'a> {
+         );
+     }
+
++    fn is_async_image(dl: &BuiltDisplayList) -> bool {
++        let mut image = false;
++        if dl.total_spatial_nodes() <= 4 {
++            dl.iter_spatial_tree(|item| {
++                if let SpatialTreeItem::ReferenceFrame(frame) = item {
++                    image |= matches!(
++                        frame.reference_frame.transform,
++                        ReferenceTransformBinding::Computed { scale_from: Some(_), .. }
++                    );
++                }
++            });
++        }
++        image
++    }
++
++    fn sidebar_media_resize(&mut self, dl: &BuiltDisplayList) -> Option<SidebarMedia> {
++        if self.iframe_size.len() != 1 || self.sidebar_scale == 1.0 {
++            return None;
++        }
++        let page = self.iframe_size[0];
++        let mut items = dl.iter();
++        // Bound the lookahead to the leading content of a moving viewport.
++        for _ in 0..512 {
++            let item = items.next_raw()?;
++            if let DisplayItem::Iframe(ref info) = item.item() {
++                let rect = info.bounds;
++                let full = (rect.width() - page.width).abs() <= 2.0;
++                if info.ignore_missing_pipeline || rect != info.clip_rect
++                    || rect.width() < page.width * 0.5 || rect.width() > page.width + 2.0
++                    || (rect.min.x + rect.max.x - page.width).abs() > 2.0
++                    || rect.height() < page.height * (if full { 0.4 } else { 0.75 })
++                    || rect.max.y > page.height
++                    || rect.min.y < -1.0 || rect.min.y > page.height * 0.25
++                {
++                    continue;
++                }
++                let pipe = self.scene.pipelines.get(&info.pipeline_id)?;
++                if !Self::is_async_image(&pipe.display_list) {
++                    continue;
++                }
++
++                // A centered image can fill the page at one end of the slide
++                // and reach its height limit at the other. Stop both the image
++                // and the content below it at the same observed limit.
++                let limit = &mut self.spatial_tree.sidebar_media_limit;
++                if !full {
++                    *limit = Some((info.pipeline_id, page.height, rect));
++                }
++                let mut target = page.width * self.sidebar_scale;
++                if let Some((id, height, bounds)) = *limit {
++                    if id == info.pipeline_id && height == page.height
++                        && (bounds.min.y - rect.min.y).abs() <= 1.0
++                        && rect.width() <= bounds.width() + 2.0
++                        && (bounds.height() * rect.width() / bounds.width() - rect.height()).abs() <= 2.0
++                    {
++                        target = target.min(bounds.width());
++                    } else {
++                        *limit = None;
++                    }
++                }
++                if !full && target == rect.width() {
++                    return None;
++                }
++                return Some(SidebarMedia {
++                    scroll: info.space_and_clip.spatial_id,
++                    image: info.pipeline_id,
++                    top: rect.min.y,
++                    scale: target / rect.width(),
++                });
++            }
++        }
++        None
++    }
++
++    fn sidebar_image_bounds(
++        &self,
++        info: &IframeDisplayItem,
++        dl: &BuiltDisplayList,
++    ) -> LayoutRect {
++        let mut rect = info.bounds;
++        if self.sidebar_scale == 1.0 || self.iframe_size.len() != 1
++            || info.ignore_missing_pipeline || info.bounds != info.clip_rect
++        {
++            return rect;
++        }
++        if let Some(media) = self.sidebar_media {
++            if media.image == info.pipeline_id {
++                let half = rect.width() * (media.scale / self.sidebar_scale - 1.0) * 0.5;
++                rect.min.x -= half;
++                rect.max.x += half;
++                return rect;
++            }
++        }
++        let page = self.iframe_size[0];
++        if rect.width() < page.width * 0.5 || rect.height() < page.height * 0.3 {
++            return rect;
++        }
++
++        // Only the compositor's async image pipeline has a computed source
++        // transform. A subdocument must always keep its own clip and geometry.
++        if Self::is_async_image(dl) {
++            if rect.height() >= page.height * 0.75 && rect.width() < page.width - 2.0 {
++                // Height-limited media stays centered at the painted aspect ratio.
++                let half = rect.width() * (1.0 / self.sidebar_scale - 1.0) * 0.5;
++                rect.min.x -= half;
++                rect.max.x += half;
++            } else {
++                rect.max.y = rect.min.y + rect.height() * self.sidebar_scale;
++            }
++        }
++        rect
++    }
++
+     fn push_iframe(
+         &mut self,
+         info: &IframeDisplayItem,
+@@ -1191,13 +1353,15 @@ impl<'a> SceneBuilder<'a> {
+             },
+         };
+
++        let bounds = self.sidebar_image_bounds(info, &pipeline.display_list);
++        let clip_rect = if bounds == info.bounds { info.clip_rect } else { bounds };
+         self.clip_tree_builder.push_clip_chain(Some(info.space_and_clip.clip_chain_id), false, false);
+
+         // TODO(gw): This is the only remaining call site that relies on ClipId parenting, remove me!
+         self.add_rect_clip_node(
+             ClipId::root(iframe_pipeline_id),
+             info.space_and_clip.spatial_id,
+-            info.clip_rect,
++            clip_rect,
+             info.clip,
+             false,
+         );
+@@ -1206,8 +1370,6 @@ impl<'a> SceneBuilder<'a> {
+
+         self.id_to_index_mapper_stack.push(NodeIdToIndexMapper::default());
+
+-        let bounds = info.bounds;
+-
+         // The iframe's reference-frame origin is snapped to the device pixel
+         // grid at frame time (`SpatialNode::update`, gated on `should_snap`),
+         // where the accumulated ancestor transform is known. Rounding the
+@@ -1215,14 +1377,31 @@ impl<'a> SceneBuilder<'a> {
+         // fractional ancestor transform (e.g. `transform: translate(0.4px)`);
+         // see bug 1580534.
+         let origin = bounds.min;
+-        let iframe_size = bounds.size();
++        let mut iframe_size = bounds.size();
++        let mut transform = LayoutTransform::identity();
++
++        // Chrome and the page submit frames independently. Match both edges
++        // of a late content frame to the live clip, only during a sidebar slide.
++        if info.sidebar_resize && self.iframe_size.is_empty() {
++            let painted = pipeline.display_list.descriptor().painted_viewport;
++            if painted.width >= 240.0 && iframe_size.width >= 240.0
++                && (iframe_size.height - painted.height).abs() <= 1.0
++            {
++                // Bound late frames continuously. Resetting to identity at a
++                // threshold makes the page jump twice during a long reflow.
++                self.sidebar_scale = (iframe_size.width / painted.width)
++                    .clamp(1.0 / SIDEBAR_MAX_SCALE, SIDEBAR_MAX_SCALE);
++                iframe_size.width = painted.width;
++                transform = LayoutTransform::scale(self.sidebar_scale, 1.0, 1.0);
++            }
++        }
+
+         let spatial_node_index = self.push_reference_frame(
+             SpatialId::root_reference_frame(iframe_pipeline_id),
+             spatial_node_index,
+             iframe_pipeline_id,
+             TransformStyle::Flat,
+-            PropertyBinding::Value(LayoutTransform::identity()),
++            PropertyBinding::Value(transform),
+             ReferenceFrameKind::Transform {
+                 is_2d_scale_translation: true,
+                 should_snap: true,
+@@ -1786,9 +1965,12 @@ impl<'a> SceneBuilder<'a> {
+     /// cache), set a barrier to force creation of a slice before the next prim
+     fn add_tile_cache_barrier_if_needed(
+         &mut self,
+-        slice_flags: SliceFlags,
++        mut slice_flags: SliceFlags,
+     ) {
+         if self.sc_stack.is_empty() {
++            if self.sidebar_scale != 1.0 {
++                slice_flags.insert(SliceFlags::SIDEBAR_RESIZE);
++            }
+             self.tile_cache_builder.add_tile_cache_barrier(
+                 slice_flags,
+                 self.root_iframe_clip,

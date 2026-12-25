@@ -1,0 +1,14 @@
+diff --git a/gfx/webrender_bindings/WebRenderAPI.h b/gfx/webrender_bindings/WebRenderAPI.h
+index 072946427b0be3046f5c832e3baa46958121e4dc..9dff42c82b9a14f91a6e4ec0a3e37173893549ee 100644
+--- a/gfx/webrender_bindings/WebRenderAPI.h
++++ b/gfx/webrender_bindings/WebRenderAPI.h
+@@ -820,7 +820,8 @@ class DisplayListBuilder final {
+       bool aSupportsExternalCompositing = false);
+
+   void PushIFrame(const LayoutDeviceRect& aDevPxBounds, bool aIsBackfaceVisible,
+-                  wr::PipelineId aPipeline, bool aIgnoreMissingPipeline);
++                  wr::PipelineId aPipeline, bool aIgnoreMissingPipeline,
++                  bool aSidebarResize = false);
+
+   // XXX WrBorderSides are passed with Range.
+   // It is just to bypass compiler bug. See Bug 1357734.

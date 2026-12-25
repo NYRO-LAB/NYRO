@@ -432,7 +432,7 @@ gZenStartup.promiseInitialized.then(async () => {
     renderUpdate("idle");
     await delay(90);
     check(info.documentElement.getAttribute("title") === "Über NYRO" &&
-      info.getElementById("zen-about-version-text").textContent.includes("0.1.7a") &&
+      info.getElementById("zen-about-version-text").textContent.includes("0.1.8a") &&
       info.getElementById("nyro-check-update").textContent.includes("Updates suchen") &&
       info.querySelector('#zen-about-community a[href="https://github.com/NYRO-LAB/NYRO"]')?.textContent === "NYRO" &&
       info.querySelector('#zen-about-community a[href="https://github.com/zen-browser/desktop"]')?.textContent === "Zen Browser" &&
@@ -1355,11 +1355,22 @@ gZenStartup.promiseInitialized.then(async () => {
       do {
         await new Promise(resolve => window.requestAnimationFrame(resolve));
         const page = bounds(document.querySelector("#zen-tabbox-wrapper"));
+        const browser = gBrowser.selectedBrowser;
+        const stack = browser.parentElement;
+        const surface = bounds(browser);
+        const viewport = bounds(stack);
+        const ahead = stack.hasAttribute("nyro-paint-ahead");
+        if (ahead) {
+          check(getComputedStyle(stack).overflowX === "clip" &&
+            Math.abs(surface[0] + surface[1] - viewport[0] - viewport[1]) <= 1 &&
+            Math.abs(surface[3] - viewport[3]) <= 1, "layout buffer keeps the visible frame aligned");
+        }
+        const left = ahead ? Math.max(viewport[0], surface[0]) : surface[0];
+        const end = ahead ? Math.min(viewport[1], surface[1]) : surface[1];
         samples.push([Math.round(performance.now()-start), page[+right],
           bounds(document.querySelector("#urlbar"))[0], bounds(document.querySelector(".titlebar-close"))[0],
-          page[+!right], bounds(gBrowser.selectedBrowser)[+!right],
-          bounds(gBrowser.selectedBrowser)[3], page[3], gBrowser.selectedBrowser.clientWidth,
-          getComputedStyle(gBrowser.selectedBrowser).transform]);
+          page[+!right], right ? left : end, end-left, page[3], browser.clientWidth,
+          getComputedStyle(browser).transform, surface[3], ahead]);
       } while (performance.now() - start < 420);
       return samples;
     };
@@ -1406,7 +1417,7 @@ gZenStartup.promiseInitialized.then(async () => {
     report.back = await sample();
     await delay(160);
     report.siteWidths = probeWidths().slice(initialWidths.length - 1);
-    check(report.back.every(f => f[9] === "none" && Math.abs(f[6] - f[8]) <= 1),
+    check(report.back.every(f => f[9] === "none" && Math.abs(f[10] - f[8]) <= 1),
       "live page stays unscaled throughout push");
     check(Math.abs(report.siteWidths.at(-1) - probe.linkedBrowser.clientWidth) <= 1,
       "page layout matches viewport after push");
@@ -1599,6 +1610,13 @@ gZenStartup.promiseInitialized.then(async () => {
     Services.prefs.setBoolPref("zen.view.compact.animate-sidebar", false);
     await delay(200);
     check(getComputedStyle(toolbox).transitionDuration === "0s", "sidebar animations disabled");
+    toolbox.setAttribute("zen-user-show", "true");
+    await delay(50);
+    check(!gBrowser.selectedBrowser.hasAttribute("nyro-viewport") &&
+      gBrowser.selectedBrowser.clientWidth === gBrowser.selectedBrowser.parentElement.clientWidth,
+      "disabled animation resizes without compensation");
+    toolbox.removeAttribute("zen-user-show");
+    await delay(50);
     Services.prefs.setBoolPref("zen.view.compact.animate-sidebar", true);
     await delay(100);
     check(parseFloat(getComputedStyle(toolbox).transitionDuration) > 0, "sidebar animations enabled");

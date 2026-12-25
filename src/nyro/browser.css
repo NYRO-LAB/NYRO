@@ -389,6 +389,9 @@ menuitem[data-value="little-window"], menuitem[data-value="little-window"] + men
 :root[nyro-push]:not([customizing], [inDOMFullscreen="true"], [zen-compact-animating]) {
   & #navigator-toolbox {
     position: relative;
+    --nyro-settle: 280ms;
+    --nyro-ease: cubic-bezier(.3, .11, .56, 1);
+    --nyro-layout-lead: 32ms;
     --nyro-width: clamp(var(--zen-toolbox-min-width), var(--zen-sidebar-width), var(--nyro-max-width));
     --nyro-retracted: calc(var(--nyro-edge) - var(--nyro-width));
     flex: none !important;
@@ -400,6 +403,7 @@ menuitem[data-value="little-window"], menuitem[data-value="little-window"] + men
       &[zen-right-side="true"] { transition-property: margin-right !important; }
       transition-duration: var(--nyro-settle) !important;
       transition-timing-function: var(--nyro-ease) !important;
+      transition-delay: var(--nyro-layout-lead) !important;
     }
   }
 
@@ -407,19 +411,28 @@ menuitem[data-value="little-window"], menuitem[data-value="little-window"] + men
   &:not([zen-renaming-tab="true"]) #navigator-toolbox:not(
       [zen-has-hover], [nyro-paired], [zen-user-show], [zen-has-empty-tab],
       [flash-popup], [has-popup-menu], [movingtab], [zen-compact-mode-active]) {
-    --nyro-settle: 310ms;
-    --nyro-ease: cubic-bezier(.30, .12, .48, 1);
+    --nyro-settle: 300ms;
+    --nyro-ease: cubic-bezier(.34, .01, .58, 1);
     --nyro-marker: .68;
-    --nyro-marker-delay: 240ms;
+    --nyro-marker-delay: 260ms;
     &:not([zen-right-side="true"]) { margin-left: var(--nyro-retracted) !important; }
     &[zen-right-side="true"] { margin-right: var(--nyro-retracted) !important; }
     & > * {
       visibility: hidden;
       @media -moz-pref("zen.view.compact.animate-sidebar") {
-        transition: visibility 0s var(--nyro-settle);
+        transition: visibility 0s calc(var(--nyro-settle) + var(--nyro-layout-lead));
       }
     }
     & #zen-sidebar-splitter { pointer-events: none; }
+  }
+}
+
+.browserStack[nyro-paint-ahead] {
+  grid-template-columns: minmax(0, 1fr);
+  overflow: clip;
+  & > browser[nyro-viewport] {
+    min-width: 100% !important;
+    max-width: 100% !important;
   }
 }
 

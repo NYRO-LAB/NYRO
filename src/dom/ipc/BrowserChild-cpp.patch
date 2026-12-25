@@ -1,0 +1,25 @@
+diff --git a/dom/ipc/BrowserChild.cpp b/dom/ipc/BrowserChild.cpp
+index 028fc5185bfcc5a5713df2c8448208ef970167ca..41f7fd4bd2ea32625ed808079dc75a7d7ee4c63c 100644
+--- a/dom/ipc/BrowserChild.cpp
++++ b/dom/ipc/BrowserChild.cpp
+@@ -1143,6 +1143,12 @@ mozilla::ipc::IPCResult BrowserChild::RecvUpdateDimensions(
+   mChromeOffset = aDimensionInfo.chromeOffset();
+   MOZ_ASSERT_IF(!IsTopLevel(), mChromeOffset == LayoutDeviceIntPoint());
+
++  // An immediate widget paint on growth can present a new viewport with
++  // the previous layout, before the refresh driver dispatches resize.
++  const bool paintOnRefresh =
++      aDimensionInfo.sidebarResize() && IsTopLevel() && mHasValidInnerSize &&
++      aDimensionInfo.size().height == mUnscaledInnerSize.height &&
++      aDimensionInfo.size().width > mUnscaledInnerSize.width;
+   SetUnscaledInnerSize(aDimensionInfo.size());
+   if (!mHasValidInnerSize && aDimensionInfo.size().width != 0 &&
+       aDimensionInfo.size().height != 0) {
+@@ -1161,6 +1167,6 @@ mozilla::ipc::IPCResult BrowserChild::RecvUpdateDimensions(
+   const LayoutDeviceIntRect widgetRect(
+       GetOuterRect().TopLeft() + mClientOffset + mChromeOffset, innerSize);
+   mPuppetWidget->Resize(widgetRect / mPuppetWidget->GetDesktopToDeviceScale(),
+-                        true);
++                        !paintOnRefresh);
+
+   RecvSafeAreaInsetsChanged(mPuppetWidget->GetSafeAreaInsets());

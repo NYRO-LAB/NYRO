@@ -6,6 +6,24 @@ Set-StrictMode -Version Latest
 $root = (Resolve-Path "$PSScriptRoot\..\..").Path
 $work = "$root\.dotbuild"
 $sourceVersion = '162.0.1'
+$viewportPatches = @(
+  'src/dom/ipc/BrowserChild-cpp.patch'
+  'src/dom/ipc/BrowserParent-cpp.patch'
+  'src/dom/ipc/DOMTypes-ipdlh.patch'
+  'src/gfx/layers/wr/WebRenderBridgeParent-cpp.patch'
+  'src/gfx/webrender_bindings/WebRenderAPI-cpp.patch'
+  'src/gfx/webrender_bindings/WebRenderAPI-h.patch'
+  'src/gfx/webrender_bindings/src/bindings-rs.patch'
+  'src/gfx/wr/webrender/src/composite-rs.patch'
+  'src/gfx/wr/webrender/src/picture-rs.patch'
+  'src/gfx/wr/webrender/src/scene_building-rs.patch'
+  'src/gfx/wr/webrender/src/spatial_tree-rs.patch'
+  'src/gfx/wr/webrender/src/tile_cache/mod-rs.patch'
+  'src/gfx/wr/webrender_api/src/display_item-rs.patch'
+  'src/gfx/wr/webrender_api/src/display_list-rs.patch'
+  'src/layout/generic/nsSubDocumentFrame-cpp.patch'
+  'src/layout/generic/nsVideoFrame-cpp.patch'
+)
 $rustVersion = '1.95.0'
 $node = 'node-v22.22.0-win-x64'
 $archiveName = "firefox-$sourceVersion.source.tar.xz"
@@ -85,6 +103,11 @@ function Test-NYROConfig([ValidateSet('obj','o-both')][string]$ObjectDir='obj') 
       $flags -cmatch '^MOZ_(SERVICES_HEALTHREPORT|NORMANDY|DATA_REPORTING|TELEMETRY_REPORTING|CRASHREPORTER|UPDATER) = 1$') {
     throw 'Unexpected Gecko branding, extension signing, reporting or update flags'
   }
+}
+
+function Test-NYROViewportSource {
+  & git -C $root -c core.autocrlf=false apply --check --reverse --ignore-space-change --directory=engine -- @viewportPatches
+  if ($LASTEXITCODE) { throw 'The engine does not match the NYRO viewport patches. Import the current source before building.' }
 }
 
 function Set-NYROBuildDependencies {

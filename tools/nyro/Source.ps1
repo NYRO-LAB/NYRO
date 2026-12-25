@@ -48,8 +48,9 @@ function Import-NYROSource {
 
 function Test-NYROSource {
   if ((Get-Content 'engine/browser/config/version.txt' -Raw).Trim() -ne $sourceVersion) { throw 'Unexpected Firefox source' }
-  $count = @(git ls-files 'src/*.patch').Count
+  $count = @(git ls-files --cached --others --exclude-standard 'src/*.patch').Count
   if (!$count -or [int](Get-Content .surfer/patchCount -Raw) -ne $count) { throw 'Incomplete patch set' }
+  Test-NYROViewportSource
   foreach ($check in @(
     @('engine/browser/base/content/utilityOverlay.js','ZenSettings.handleOpenPreferences'),
     @('engine/browser/branding/release/configure.sh','MOZ_APP_DISPLAYNAME="NYRO"'),

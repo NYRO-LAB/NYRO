@@ -54,6 +54,26 @@ The first two commands create isolated builds, test profiles, screenshots and re
 
 The session test needs both builds on disk. Substitute the ID of an older source build with its application inventory as needed. Add `-IncludeIntermediate` to test every available build between the two. It checks 24 synthetic cookies across restarts, same-tab navigation and a reload on a loopback server. The capture option uses a simulated camera and microphone. It checks permissions, reselects the camera by device ID and waits for video output.
 
+## Sidebar motion
+
+Run the offline probe against a packaged local build. Use a fresh label for each run.
+
+```powershell
+pwsh -File tools/nyro/performance/Sidebar.ps1 -Label wide -Width 1610 -Hover -Video -Refresh 165
+pwsh -File tools/nyro/performance/Sidebar.ps1 -Label narrow -Width 1120 -Hover -Video -Scale 1.25 -Refresh 60
+pwsh -File tools/nyro/performance/Sidebar.ps1 -Label tiles -Width 1460 -CheckTiles -Rounds 1
+pwsh -File tools/nyro/performance/Sidebar.ps1 -Label fluid -Width 1120 -CheckTitle -Rounds 2
+pwsh -File tools/nyro/performance/Sidebar.ps1 -Label limit -Width 1300 -CheckTitle -Rounds 2
+```
+
+`-Hover` drives the edge and leave timers on both sides. `-Video` plays a silent local test pattern over a responsive grid. The probe checks the layout buffer in both directions, video frame callbacks, final alignment, the stationary edge, rapid reversals, tab switches and scroll repaints. It writes timing samples to `.dotbuild/perf/results/<label>-sidebar.json`. Use `-Windowed` to exercise the Windows compositor.
+
+`-CheckTiles` opens an isolated offline window and uses Windows Graphics Capture. Keep the window visible and at its initial size. The test delays each page resize by 65 ms and checks two lines on a scrollable surface. They must stay visible and move at most one physical pixel vertically. The helper is built with the local Windows toolchain. It reads a single column of the test window and writes timestamps and line positions to `tiles.csv` in the test directory. Its deliberate delays make this run unsuitable for timing comparisons.
+
+`-CheckTitle` uses the same capture helper, a fixed header line and a moving line below a live 16:9 player. The helper also reads a single row to measure the page width in the same frame. At 1120 pixels the video fills the width. At 1300 pixels it reaches a height limit during the slide. The first round delays layout by 33 ms. The second uses 115 ms to simulate a busy page. Missing markers, title drift and backward jumps fail the test. A large step of the entire page produces a warning. The JSON report includes travel, the largest step, the largest backward movement and the maximum error relative to the visible page width in physical pixels.
+
+For a visual check, watch a playing video with the sidebar on each side. Check a wide theater view, a narrow window where the video fills the width, and a two-column player. Inspect the video edges during motion. Layout measurements alone can miss an out-of-date frame on screen.
+
 ## Memory measurements
 
 ```powershell

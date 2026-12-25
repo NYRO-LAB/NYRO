@@ -89,6 +89,7 @@ window.gZenCompactModeManager = {
 
   init() {
     this.addMouseActions();
+    this._trackSidebarResize();
 
     const tabIsRightObserver = this._updateSidebarIsOnRight.bind(this);
     Services.prefs.addObserver(
@@ -166,6 +167,82 @@ window.gZenCompactModeManager = {
 
   get canHideSidebar() {
     return ["push", "overlay"].includes(this.sidebarBehavior);
+  },
+
+  _trackSidebarResize() {
+    let browser;
+    let paintAhead;
+    let settle;
+    const stopPaintingAhead = () => {
+      paintAhead?.cancel();
+      paintAhead = null;
+      browser?.parentElement?.removeAttribute("nyro-paint-ahead");
+    };
+    const reset = () => {
+      clearTimeout(settle);
+      stopPaintingAhead();
+      browser?.removeAttribute("nyro-viewport");
+      browser = null;
+    };
+    const transition = event => {
+      if (event.target !== this.sidebar || event.pseudoElement ||
+          !["margin-left", "margin-right"].includes(event.propertyName)) {
+        return;
+      }
+      if (event.type === "transitionrun") {
+        reset();
+        if (!document.documentElement.hasAttribute("nyro-push") ||
+            !gBrowser.selectedBrowser?.isRemoteBrowser) {
+          return;
+        }
+        browser = gBrowser.selectedBrowser;
+        browser.setAttribute("nyro-viewport", "");
+        const slide = this.sidebar.getAnimations().find(a => a.transitionProperty === event.propertyName);
+        if (slide) {
+          paintAhead = this._prepareViewport(browser, slide);
+        }
+      } else if (browser) {
+        stopPaintingAhead();
+        // The last content paint can arrive after the chrome transition.
+        clearTimeout(settle);
+        settle = setTimeout(reset, 150);
+      }
+    };
+    for (const type of ["transitionrun", "transitionend", "transitioncancel"]) {
+      this.sidebar.addEventListener(type, transition);
+    }
+    gBrowser.tabContainer.addEventListener("TabSelect", reset);
+    for (const type of ["ZenCompactMode:LayoutUpdate", "sizemodechange", "fullscreen", "unload"]) {
+      window.addEventListener(type, reset);
+    }
+  },
+
+  _prepareViewport(browser, slide) {
+    const stack = browser.parentElement;
+    if (!stack?.classList.contains("browserStack") || slide.startTime === null) {
+      return null;
+    }
+    const margin = slide.transitionProperty === "margin-left" ? "marginLeft" : "marginRight";
+    const keys = slide.effect.getKeyframes();
+    const start = parseFloat(keys[0][margin]);
+    const end = parseFloat(keys.at(-1)[margin]);
+    if (!Number.isFinite(start) || !Number.isFinite(end) || start === end) {
+      return null;
+    }
+    // Let the page reflow ahead of the clip without moving either visible edge early.
+    const current = parseFloat(getComputedStyle(this.sidebar)[margin]);
+    const target = stack.getBoundingClientRect().width + current - end;
+    const {duration, easing, delay} = slide.effect.getTiming();
+    if (!(duration > 0) || !(delay > 0) || !Number.isFinite(target)) {
+      return null;
+    }
+    stack.setAttribute("nyro-paint-ahead", "");
+    const resize = browser.animate(
+      {width: [target - (start - end) + "px", target + "px"]},
+      {duration, easing, delay: delay - Math.min(delay, duration / 5), fill: "both"}
+    );
+    resize.startTime = slide.startTime;
+    return resize;
   },
 
   get canHideToolbar() {

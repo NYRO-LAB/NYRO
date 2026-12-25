@@ -1,0 +1,28 @@
+diff --git a/gfx/wr/webrender/src/picture.rs b/gfx/wr/webrender/src/picture.rs
+index a720107a956be5b333e2c77f5f4c38027ea944f1..86253bbd2bfb5f9185418e52ef390caa75d9a717 100644
+--- a/gfx/wr/webrender/src/picture.rs
++++ b/gfx/wr/webrender/src/picture.rs
+@@ -131,6 +131,7 @@ use crate::space::{SpaceMapper, SpaceSnapper};
+ use crate::quad::{self, QuadDescriptor, QuadTransformState};
+ use crate::quad_clip::QuadClipStack;
+ use crate::scene::SceneProperties;
++use crate::scene_building::SliceFlags;
+ use crate::spatial_tree::CoordinateSystemId;
+ use crate::surface::{SurfaceDescriptor, SurfaceExtraTarget, SurfaceTileDescriptor, get_surface_rects};
+ use crate::surface::{SurfaceIndex, SurfaceInfo, SubpixelMode};
+@@ -1262,7 +1263,13 @@ impl PictureInstance {
+                             max_scale = tile_cache.current_raster_scale;
+                         }
+
+-                        // Pick the largest scale factor of the transform for the scaling factor.
+-                        let scaling_factor = world_scale_factors.0.max(world_scale_factors.1).max(min_scale).min(max_scale);
++                        // Keep the raster grid stable during a horizontal sidebar resize.
++                        // The compositor applies the residual width change across all tiles.
++                        let scale = if tile_cache.slice_flags.contains(SliceFlags::SIDEBAR_RESIZE) {
++                            world_scale_factors.1
++                        } else {
++                            world_scale_factors.0.max(world_scale_factors.1)
++                        };
++                        let scaling_factor = scale.max(min_scale).min(max_scale);
+
+                         let device_pixel_scale = Scale::new(scaling_factor);

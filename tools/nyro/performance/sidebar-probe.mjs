@@ -26,7 +26,13 @@
         const file = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
         file.initWithPath(PathUtils.join(PathUtils.parent(profile),"responsive.html"));
         report.cards = Number(Services.env.get("NYRO_SIDEBAR_CARDS"));
-        const uri = Services.io.newFileURI(file).spec + "?" + report.cards;
+        report.video = Services.env.get("NYRO_SIDEBAR_VIDEO") === "1";
+        const tiles = Services.env.get("NYRO_SIDEBAR_TILES") === "1";
+        const rounds=Number(Services.env.get("NYRO_SIDEBAR_ROUNDS"));
+        report.checkTitle = Services.env.get("NYRO_SIDEBAR_TITLE") === "1";
+        const uri = Services.io.newFileURI(file).spec + "?cards=" + report.cards +
+          (report.video ? "&video" : "") + (tiles ? "&tiles" : "") +
+          (report.checkTitle ? "&title&rounds=" + rounds : "");
         const tab = gBrowser.addTrustedTab(uri,{skipAnimation:true});
         gBrowser.selectedTab = tab;
         const browser = tab.linkedBrowser;
@@ -39,8 +45,15 @@
         report.warmupMs = Number(Services.env.get("NYRO_SIDEBAR_WARMUP"));
         await sleep(report.warmupMs);
         report.size = [innerWidth,innerHeight,devicePixelRatio];
+        report.pageHeight = stack.clientHeight;
         report.renderer = window.windowUtils.layerManagerType;
         report.remote = window.windowUtils.layerManagerRemote;
+        if (tiles) {
+          await IOUtils.writeUTF8(PathUtils.join(profile, "tiles.ready"), String(Services.appinfo.processID));
+          const go = PathUtils.join(profile, "tiles.go");
+          for (let i=0; i<100 && !await IOUtils.exists(go); i++) await sleep(100);
+          if (!await IOUtils.exists(go)) throw new Error("Missing graphics probe");
+        }
         report.tree = [];
         for (let el=browser; el; el=el.parentElement) {
           const s=getComputedStyle(el);
@@ -50,7 +63,8 @@
           if (e.target !== box || !e.propertyName.startsWith("margin-")) return;
           report.keys ??= box.getAnimations().map(anim => anim.effect.getKeyframes());
         });
-        const rounds=Number(Services.env.get("NYRO_SIDEBAR_ROUNDS"));
+        report.hover = Services.env.get("NYRO_SIDEBAR_HOVER") === "1";
+        const sampleTime = report.hover ? 675 : 405;
         for (const right of [false,true]) {
           Services.prefs.setBoolPref("zen.tabs.vertical.right-side",right);
           await sleep(550);
@@ -59,33 +73,68 @@
             await hash("start"+id);
             const side = right ? "right" : "left";
             const opposite = right ? "left" : "right";
+            const begin = Date.now();
             const start = performance.now();
             const fixed = stack.getBoundingClientRect()[opposite];
             const samples = [];
             const recording = window.windowUtils.startFrameTimeRecording();
             let scaled = 0;
-            box.toggleAttribute("zen-user-show", n%2 === 0);
+            let compensated = 0;
+            let ahead = 0;
+            const opening = n%2 === 0;
+            if (report.hover) {
+              const x = opening ? (right ? innerWidth-3 : 3) : innerWidth/2;
+              window.synthesizeMouseEvent("mousemove", x, innerHeight/2, {buttons:0}, {
+                isDOMEventSynthesized:true, isWidgetEventSynthesized:false, isAsyncEnabled:false,
+              });
+            } else {
+              box.toggleAttribute("zen-user-show", opening);
+            }
             do {
               await new Promise(resolve => window.requestAnimationFrame(resolve));
               const b=browser.getBoundingClientRect(), s=stack.getBoundingClientRect();
               if (getComputedStyle(browser).transform !== "none") scaled++;
-              samples.push([performance.now()-start,frame.getBoundingClientRect().width,s.width,b.width,browser.clientWidth,b[opposite]-fixed]);
-            } while (performance.now()-start < 405);
+              if (browser.hasAttribute("nyro-viewport")) compensated++;
+              const extra = b.width - s.width;
+              if (stack.hasAttribute("nyro-paint-ahead")) {
+                if (getComputedStyle(stack).overflowX !== "clip" || !browser.hasAttribute("nyro-viewport") ||
+                    Math.abs(extra) > 1 || Math.abs(b.left - s.left) > 1) {
+                  throw new Error("The layout buffer moved the visible frame");
+                }
+                const lead = browser.getAnimations().find(a => a.effect.getKeyframes()[0]?.width);
+                if (lead) {
+                  const keys = lead.effect.getKeyframes();
+                  const delta = parseFloat(keys.at(-1).width) - parseFloat(keys[0].width);
+                  if (opening !== (delta < 0)) throw new Error("Wrong layout direction");
+                  ahead++;
+                }
+              } else if (Math.abs(extra) > 1) {
+                throw new Error("Unexpected viewport width");
+              }
+              const visible = Math.min(b.right,s.right) - Math.max(b.left,s.left);
+              samples.push([performance.now()-start,frame.getBoundingClientRect().width,s.width,b.width,
+                browser.clientWidth,s[opposite]-fixed,visible]);
+            } while (performance.now()-start < sampleTime);
             const presented = window.windowUtils.stopFrameTimeRecording(recording).slice(1);
+            const finish = Date.now();
             await sleep(150);
             await hash("end"+id);
             const result=JSON.parse(browser.contentTitle.split(" ")[1]);
-            if (stack.hasAttribute("nyro-resizing") || browser.clientWidth !== stack.clientWidth) {
+            if (browser.hasAttribute("nyro-viewport") || stack.hasAttribute("nyro-paint-ahead") ||
+                stack.hasAttribute("nyro-resizing") ||
+                browser.clientWidth !== stack.clientWidth) {
               throw new Error("Viewport did not settle");
             }
             report.tests.push({
               side,action:n%2 ? "close" : "open",resizeCount:result.widths.length-1,frames:samples.length,
-              presented,scaled,
+              presented,scaled,compensated,ahead,begin,finish,
+              videoFrames:result.videoFrames,centerError:result.centerError,layoutDelay:result.layoutDelay,
               interpolated:samples.filter(s => Math.abs(s[3]-s[4]) > .55).length,
-              maxError:Math.max(...samples.map(s => Math.abs(s[3]-s[2]))),
+              maxError:Math.max(...samples.map(s => Math.abs(s[6]-s[2]))),
               drift:Math.max(...samples.map(s => Math.abs(s[5]))),
               work:Math.round(result.work*10)/10,maxGap:Math.round(Math.max(...samples.map((s,i)=>s[0]-(samples[i-1]?.[0]||0)))),
-              finalError:Math.abs(result.final-stack.clientWidth),widths:result.widths,samples,siteFrames:result.frames,
+              finalError:Math.abs(result.final-stack.clientWidth),widths:result.widths,samples,
+              siteFrames:result.frames.filter(t => t <= sampleTime),
             });
           }
           box.setAttribute("zen-user-show","true");
@@ -127,7 +176,9 @@
           await sleep(45);
           box.setAttribute("zen-user-show","true");
           await sleep(440);
-          if (stack.hasAttribute("nyro-resizing") || browser.clientWidth !== stack.clientWidth) {
+          if (browser.hasAttribute("nyro-viewport") || stack.hasAttribute("nyro-paint-ahead") ||
+              stack.hasAttribute("nyro-resizing") ||
+              browser.clientWidth !== stack.clientWidth) {
             throw new Error("Failed rapid reversal");
           }
           box.removeAttribute("zen-user-show");
@@ -140,9 +191,12 @@
                 await sleep(75);
                 gBrowser.selectedTab = other;
                 await sleep(90);
+                if (browser.hasAttribute("nyro-viewport") || stack.hasAttribute("nyro-paint-ahead") ||
+                    browser.clientWidth !== stack.clientWidth) throw new Error("Hidden tab still resizing");
                 box.removeAttribute("zen-user-show");
                 gBrowser.selectedTab = tab;
                 await sleep(400);
+                if (other.linkedBrowser.hasAttribute("nyro-viewport")) throw new Error("Stale resize on tab switch");
               }
               await hash("feed"+i);
               await sleep(70);
@@ -161,6 +215,7 @@
                 throw new Error("Scroll did not repaint " + JSON.stringify(report.scroll.at(-1)));
               }
             }
+            await hash("feed0");
           } finally {
             gBrowser.removeTab(other,{animate:false});
           }
@@ -169,6 +224,9 @@
         report.error = String(error)+" "+error.stack;
       } finally {
         Services.obs.removeObserver(preventNetwork,"http-on-modify-request");
+        if (Services.env.get("NYRO_SIDEBAR_TILES") === "1") {
+          await IOUtils.writeUTF8(PathUtils.join(profile, "tiles.done"), "");
+        }
         await IOUtils.writeJSON(PathUtils.join(profile,"sidebar.json"),report);
         Services.startup.quit(Ci.nsIAppStartup.eForceQuit);
       }
