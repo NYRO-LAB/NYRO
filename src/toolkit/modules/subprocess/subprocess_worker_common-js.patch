@@ -1,0 +1,13 @@
+diff --git a/toolkit/modules/subprocess/subprocess_worker_common.js b/toolkit/modules/subprocess/subprocess_worker_common.js
+index 544feea456cb648fd408dba28afeaa1ea3d406a3..6af9aef84e3cc014133872ee480490c403025c3e 100644
+--- a/toolkit/modules/subprocess/subprocess_worker_common.js
++++ b/toolkit/modules/subprocess/subprocess_worker_common.js
+@@ -139,7 +139,7 @@
+     let pipe = io.getPipe(pipeId);
+ 
+     return pipe.read(count).then(buffer => {
+-      return { data: { buffer } };
++      return { data: { buffer }, transfer: [buffer] };
+     });
+   },
+ 

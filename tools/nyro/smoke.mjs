@@ -97,6 +97,9 @@ gZenStartup.promiseInitialized.then(async () => {
     check(PathUtils.filename(PathUtils.parent(report.root)) === "Foxxz", "profile separation");
     check(!report.updateURL, "upstream app updater");
     check(!report.tabs.some(url => url.startsWith("http")), "external startup tab");
+    const placeholder = gZenWorkspaces._emptyTab;
+    check(placeholder && (gBrowser.selectedTab === placeholder || !placeholder.linkedPanel),
+      "defer unused workspace placeholder");
     for (const [pref, want] of Object.entries({
       "nyro.windowsEngine": true,
       "nyro.portable": true,
@@ -126,6 +129,8 @@ gZenStartup.promiseInitialized.then(async () => {
       "media.rdd-process.enabled": true,
       "browser.tabs.remote.warmup.enabled": false,
       "browser.newtab.preload": true,
+      "nyro.media.trimPlayedVideo": true,
+      "nyro.memory.backgroundGC": true,
       "browser.privacySegmentation.createdShortcut": true,
       "privacy.trackingprotection.enabled": true,
       "dom.security.https_first": true,
@@ -310,6 +315,14 @@ gZenStartup.promiseInitialized.then(async () => {
       await capture(window, "newtab.png");
       gBrowser.selectedTab = prior;
       gBrowser.removeTab(newTab, {animate: false});
+      if (placeholder && placeholder !== prior) {
+        gBrowser.selectedTab = placeholder;
+        await until(() => gBrowser.selectedTab === placeholder && placeholder.linkedPanel);
+        check(placeholder.linkedBrowser.currentURI.spec === "about:blank",
+          "activate deferred workspace placeholder");
+        gBrowser.selectedTab = prior;
+        await until(() => gBrowser.selectedTab === prior);
+      }
       await delay(200);
       const warning = document.getElementById("fullscreen-warning");
       PointerlockFsWarning.show("https://video.example.org", warning.id, 5000, 100, false);
@@ -413,26 +426,26 @@ gZenStartup.promiseInitialized.then(async () => {
     const renderUpdate = (phase, data) => about.zenAboutDialog.renderUpdate({ phase, ...data });
     const updateButton = info.getElementById("nyro-check-update");
     const bar = info.getElementById("nyro-update-progress");
-    renderUpdate("downloading", { version: "0.1.8", loaded: 63379658, total: 158449143 });
+    renderUpdate("downloading", { version: "0.1.9", loaded: 63379658, total: 158449143 });
     await capture(about, "update-progress.png");
     check(bar.value === 63379658 && bar.max === 158449143 && bar.getBoundingClientRect().width > 250 &&
       info.getElementById("nyro-update-status").textContent.includes("63,4 / 158,4 MB · 40 %") &&
       updateButton.textContent === "Abbrechen" && content.scrollHeight <= content.clientHeight + 1,
       "visible update download progress");
-    renderUpdate("downloading", { version: "0.1.8", loaded: 400000, total: -1 });
+    renderUpdate("downloading", { version: "0.1.9", loaded: 400000, total: -1 });
     check(!bar.hasAttribute("value") && info.getElementById("nyro-update-status").textContent === "0,4 MB",
       "unknown update length");
-    renderUpdate("verifying", { version: "0.1.8" });
+    renderUpdate("verifying", { version: "0.1.9" });
     await delay(80);
     check(updateButton.hidden && info.getElementById("nyro-update-status").textContent.includes("Signatur"),
       "update signature check");
-    renderUpdate("ready", { version: "0.1.8" });
+    renderUpdate("ready", { version: "0.1.9" });
     await delay(90);
     check(bar.parentElement.hidden && updateButton.textContent === "Neu starten", "restart update action");
     renderUpdate("idle");
     await delay(90);
     check(info.documentElement.getAttribute("title") === "Über NYRO" &&
-      info.getElementById("zen-about-version-text").textContent.includes("0.1.8a") &&
+      info.getElementById("zen-about-version-text").textContent.includes("0.1.9a") &&
       info.getElementById("nyro-check-update").textContent.includes("Updates suchen") &&
       info.querySelector('#zen-about-community a[href="https://github.com/NYRO-LAB/NYRO"]')?.textContent === "NYRO" &&
       info.querySelector('#zen-about-community a[href="https://github.com/zen-browser/desktop"]')?.textContent === "Zen Browser" &&
@@ -657,8 +670,46 @@ gZenStartup.promiseInitialized.then(async () => {
     check(!Services.prefs.prefHasUserValue("nyro.appearance.pendingTheme") &&
       gZenWorkspaces.getActiveWorkspace().theme.texture === 0.3125, "deferred theme");
     check(Services.prefs.getIntPref("dom.ipc.keepProcessesAlive.privilegedabout") === 0, "no spare about process");
+    check(Services.prefs.getIntPref("media.mediasource.eviction_threshold.video", 150 * 1024 * 1024) >= 150 * 1024 * 1024 &&
+      Services.prefs.getIntPref("media.mediasource.eviction_threshold.audio", 20 * 1024 * 1024) >= 20 * 1024 * 1024,
+      "media quotas preserve native playback headroom");
+    {
+      const holder = new StructuredCloneHolder("test", null, new Uint8Array([5, 8, 13]));
+      const first = new StructuredCloneHolder("test", null, { holder });
+      const second = new StructuredCloneHolder("test", null, { holder });
+      holder.discard();
+      holder.discard();
+      check(!holder.dataSize, "sent payload released");
+      for (const copy of [first, second]) {
+        const received = copy.deserialize(window).holder;
+        check(received.deserialize(window, true)[1] === 8 && received.dataSize > 0,
+          "each receiver retains its own payload");
+        check(received.deserialize(window)[2] === 13 && !received.dataSize,
+          "last read releases the received payload");
+      }
+    }
+    {
+      const { BaseProcess, SubprocessConstants } = ChromeUtils.importESModule(
+        "resource://gre/modules/subprocess/subprocess_common.sys.mjs"
+      );
+      const blocks = [[1, 2, 3, 4, 5], [6, 7, 8], [9, 10, 11, 12]];
+      const worker = {
+        async call(method) {
+          if (method === "wait") return { exitCode: 0 };
+          if (!blocks.length) throw { errorCode: SubprocessConstants.ERROR_END_OF_FILE };
+          return { buffer: Uint8Array.from(blocks.shift()).buffer };
+        },
+      };
+      const { stdout } = new BaseProcess(worker, 1, [undefined, 1], 0);
+      const pieces = await Promise.all([2, 1, 5, 4].map(length => stdout.read(length)));
+      const received = pieces.map(buffer => Array.from(new Uint8Array(buffer)).join(","));
+      check(received.join("|") === "1,2|3|4,5,6,7,8|9,10,11,12" && !stdout.dataAvailable,
+        "queued native reads preserve boundaries across partially consumed buffers");
+    }
     check(Services.prefs.getIntPref("image.mem.surfacecache.max_size_kb") === 393216, "decoded image budget");
-    check(Services.prefs.getIntPref("image.mem.surfacecache.min_expiration_ms") === 20000,
+    check(Services.prefs.getIntPref("javascript.options.compact_on_user_inactive_delay") === 20000,
+      "compact JavaScript heap while inactive");
+    check(Services.prefs.getIntPref("image.mem.surfacecache.min_expiration_ms") === 10000,
       "expire unused image surfaces sooner");
     const ctl = settings.gZenSettingsWindow;
     const count = gBrowser.tabs.length;

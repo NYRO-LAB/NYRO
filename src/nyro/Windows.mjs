@@ -3,6 +3,59 @@ const quietPeriod = 20_000;
 const cooldown = 120_000;
 let lastCleanup = -Infinity;
 
+export function watchNewTabPreload(win, loader) {
+  const browser = win.gBrowser;
+  const tabs = browser.tabContainer;
+  let timer, idle, intent;
+  const enabled = () => !win.closed && win.BROWSER_NEW_TAB_URL === "about:newtab" && loader.enabled;
+
+  function cancel() {
+    win.clearTimeout(timer);
+    if (idle !== undefined) win.cancelIdleCallback(idle);
+    idle = undefined;
+    intent?.abort();
+    intent = null;
+  }
+  function schedule(event) {
+    if (event && !event.target.linkedPanel) return;
+    cancel();
+    if (!enabled()) return;
+    timer = win.setTimeout(() => {
+      idle = win.requestIdleCallback(release);
+    }, 30_000);
+  }
+  function release() {
+    idle = undefined;
+    const spare = browser.preloadedBrowser;
+    if (!enabled() || !spare?.isConnected || spare === browser.selectedBrowser ||
+        spare.getAttribute("preloadedState") !== "preloaded" ||
+        spare.currentURI?.spec !== "about:newtab" || browser.getTabForBrowser(spare)) return;
+    loader.removePreloadedBrowser(win);
+    intent = new win.AbortController();
+    const options = { capture: true, passive: true, signal: intent.signal };
+    win.addEventListener("pointerover", event => {
+      if (event.target.closest?.('[command="cmd_newNavigatorTab"], #new-tab-button')) prepare();
+    }, options);
+    win.addEventListener("keydown", event => {
+      if (event.key === "Control" && !event.repeat && !event.altKey && !event.shiftKey) prepare();
+    }, options);
+  }
+  function prepare() {
+    if (!enabled() || win.document.hidden) return;
+    loader.maybeCreatePreloadedBrowser(win);
+    if (browser.preloadedBrowser) schedule();
+  }
+
+  // Session restore can skip the tab-open event.
+  if (enabled()) loader.maybeCreatePreloadedBrowser(win);
+  schedule();
+  tabs.addEventListener("TabOpen", schedule);
+  win.addEventListener("unload", () => {
+    tabs.removeEventListener("TabOpen", schedule);
+    cancel();
+  }, { once: true });
+}
+
 function releaseIfEmpty(win, startup) {
   if (win.closed || Date.now() - lastCleanup < cooldown) return;
   const browser = win.gBrowser;

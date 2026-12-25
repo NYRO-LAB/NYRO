@@ -1,0 +1,16 @@
+diff --git a/toolkit/modules/subprocess/subprocess_shared.js b/toolkit/modules/subprocess/subprocess_shared.js
+index 6c7651daf750803b9f2755e1db39ad5666619aae..7f6fe4303d88c8c0c32efb2d876f4318968c748a 100644
+--- a/toolkit/modules/subprocess/subprocess_shared.js
++++ b/toolkit/modules/subprocess/subprocess_shared.js
+@@ -20,10 +20,7 @@
+  * @returns {ArrayBuffer}
+  */
+ var ArrayBuffer_transfer = function (buffer, size = buffer.byteLength) {
+-  let u8out = new Uint8Array(size);
+-  let u8buffer = new Uint8Array(buffer, 0, Math.min(size, buffer.byteLength));
+-  u8out.set(u8buffer);
+-  return u8out.buffer;
++  return buffer.transfer(size);
+ };
+ 
+ var libraries = {};

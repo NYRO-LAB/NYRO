@@ -32,9 +32,13 @@ $env:MOZ_SOURCE_CHANGESET=(Select-String -LiteralPath "$work\obj\dist\nyro\platf
 if(!$env:MOZ_SOURCE_CHANGESET){throw 'Missing source revision'}
 # Build.ps1 replaces these resources in the application archive.
 $overrides = 'src/nyro/Windows.mjs','src/nyro/NYROUpdate.sys.mjs','src/zen/common/modules/ZenStartup.mjs',
-             'src/nyro/browser.css','src/zen/compact-mode/ZenCompactMode.mjs'
-Test-NYROViewportSource
-$exclude = ($overrides + $viewportPatches) | ForEach-Object { ":(exclude)$_" }
+             'src/nyro/browser.css','src/zen/compact-mode/ZenCompactMode.mjs',
+             'src/nyro/newtab-start.inc.js','src/zen/spaces/ZenSpaceManager.mjs'
+$removedDocs = 'src/browser/components/newtab/README.md','src/browser/themes/shared/zen-icons/fluent/NOTE.md',
+               'src/browser/themes/shared/zen-icons/sf/NOTE.md','src/external-patches/firefox/README.md',
+               'src/external-patches/librewolf/README.md'
+Test-NYRONativeSource
+$exclude = ($overrides + $nativePatches + $removedDocs) | ForEach-Object { ":(exclude)$_" }
 git -C $root diff --quiet $env:MOZ_SOURCE_CHANGESET -- src configs tools/nyro/mozconfig.win @exclude
 if($LASTEXITCODE){throw 'Baseline source or configuration changed'}
 Push-Location -LiteralPath "$root\engine"

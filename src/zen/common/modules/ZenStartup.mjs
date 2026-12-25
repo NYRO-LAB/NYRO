@@ -3,7 +3,7 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import { installExtensionMenu } from "chrome://browser/content/nyro/Toolbar.mjs";
-import { applyWindowBrand, watchIdleMemory, watchWindowGlass } from "chrome://browser/content/nyro/Windows.mjs";
+import { applyWindowBrand, watchIdleMemory, watchNewTabPreload, watchWindowGlass } from "chrome://browser/content/nyro/Windows.mjs";
 import checkForZenUpdates, {
   createWindowUpdateAnimation,
   playWindowSweepAnimation,
@@ -161,13 +161,12 @@ class ZenStartup {
           console.error(error);
         }
       }
-      // Session restore can skip the tab-open event.
-      if (window.BROWSER_NEW_TAB_URL === "about:newtab" && !gBrowser.preloadedBrowser) {
+      if (window.BROWSER_NEW_TAB_URL === "about:newtab") {
         try {
           const { NewTabPagePreloading } = ChromeUtils.importESModule(
             "moz-src:///browser/components/tabbrowser/NewTabPagePreloading.sys.mjs"
           );
-          NewTabPagePreloading.maybeCreatePreloadedBrowser(window);
+          watchNewTabPreload(window, NewTabPagePreloading);
         } catch (error) {
           console.error(error);
         }

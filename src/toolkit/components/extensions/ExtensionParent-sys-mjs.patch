@@ -1,0 +1,36 @@
+diff --git a/toolkit/components/extensions/ExtensionParent.sys.mjs b/toolkit/components/extensions/ExtensionParent.sys.mjs
+index bf7eccbfa7fb90df859e0da158b3fe11c2ee2365..356b0d7ea1bd62618e49a31c172e2a32b47b1058 100644
+--- a/toolkit/components/extensions/ExtensionParent.sys.mjs
++++ b/toolkit/components/extensions/ExtensionParent.sys.mjs
+@@ -381,9 +381,14 @@
+   },
+ 
+   async recvRuntimeMessage(arg, { sender }) {
+-    let kind = await this.normalizeArgs(arg, sender);
+-    arg.query = true;
+-    let { promises } = this.conduit.castRuntimeMessage(kind, arg);
++    let promises;
++    try {
++      const kind = await this.normalizeArgs(arg, sender);
++      arg.query = true;
++      ({ promises } = this.conduit.castRuntimeMessage(kind, arg));
++    } finally {
++      arg.holder.discard();
++    }
+     let result = await raceResponses(promises);
+     if (!result) {
+       // "throw new ExtensionError" cannot be used because then the stack of the
+@@ -468,7 +473,12 @@
+   },
+ 
+   sendPortMessage(portId, holder, source = true) {
+-    this.conduit.castPortMessage("port", { portId, source, holder });
++    try {
++      this.conduit.castPortMessage("port", { portId, source, holder });
++    } finally {
++      // All recipients have their own serialized message after the broadcast.
++      holder.discard();
++    }
+   },
+ 
+   sendPortDisconnect(portId, error, source = true) {

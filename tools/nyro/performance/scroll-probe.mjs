@@ -54,6 +54,7 @@
           report.samples.push({
             ms:Math.round(performance.now()-started),scroll,frames:timings.length,
             maximum:Math.round(Math.max(0,...timings)),paused:utils.isCompositorPaused,
+            preloaded:!!gBrowser.preloadedBrowser,
             stale:!(scroll>last && match),rgb:[r,g,b],
           });
           last=scroll;

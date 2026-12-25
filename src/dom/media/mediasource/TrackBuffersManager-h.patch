@@ -1,0 +1,18 @@
+diff --git a/dom/media/mediasource/TrackBuffersManager.h b/dom/media/mediasource/TrackBuffersManager.h
+index 55cad9ac1661779c8e2bbc4917fba4d1ed3b753b..3c642f001cf518c8a39201509a3b0662a3a4b640 100644
+--- a/dom/media/mediasource/TrackBuffersManager.h
++++ b/dom/media/mediasource/TrackBuffersManager.h
+@@ -195,8 +195,11 @@
+   void Reopen();
+ 
+   // All following functions run on the taskqueue.
+-  RefPtr<AppendPromise> DoAppendData(already_AddRefed<MediaByteBuffer> aData,
+-                                     const SourceBufferAttributes& aAttributes);
++  RefPtr<AppendPromise> DoAppendData(
++      already_AddRefed<MediaByteBuffer> aData,
++      const SourceBufferAttributes& aAttributes, media::TimeUnit aPlaybackTime);
++  void TrimPlayedVideo(const media::TimeUnit& aPlaybackTime)
++      MOZ_REQUIRES(mTaskQueueCapability);
+   void ScheduleSegmentParserLoop() MOZ_REQUIRES(mTaskQueueCapability);
+   void SegmentParserLoop() MOZ_REQUIRES(mTaskQueueCapability);
+   void InitializationSegmentReceived() MOZ_REQUIRES(mTaskQueueCapability);

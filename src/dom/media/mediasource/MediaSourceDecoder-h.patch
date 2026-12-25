@@ -1,0 +1,12 @@
+diff --git a/dom/media/mediasource/MediaSourceDecoder.h b/dom/media/mediasource/MediaSourceDecoder.h
+index 1cf21c1f21d5cd278518a7aab146f84278a48ff3..4bebe4011dbdf17e1e7ba33b5dbe79bc0b9928f4 100644
+--- a/dom/media/mediasource/MediaSourceDecoder.h
++++ b/dom/media/mediasource/MediaSourceDecoder.h
+@@ -41,6 +41,7 @@
+ 
+   // Return the duration of the video in seconds.
+   double GetDuration() override;
++  bool CanTrimPlayedVideo();
+ 
+   void SetInitialDuration(const media::TimeUnit& aDuration);
+   void SetMediaSourceDuration(const media::TimeUnit& aDuration);

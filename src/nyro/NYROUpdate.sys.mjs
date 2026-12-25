@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 const pendingPref = "nyro.update.pending";
-export const kNYROVersion = "0.1.8a";
+export const kNYROVersion = "0.1.9a";
 const release = /^(\d{1,5}\.\d{1,5}\.\d{1,5})a$/;
 
 function updater() {

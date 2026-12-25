@@ -1,0 +1,15 @@
+diff --git a/toolkit/modules/subprocess/subprocess_win.worker.js b/toolkit/modules/subprocess/subprocess_win.worker.js
+index a36103a8a741316bbdaa4e7d813f8911eb0a21b9..1d157578d3703bf6ccd50dda7ee9aa28ecb902c5 100644
+--- a/toolkit/modules/subprocess/subprocess_win.worker.js
++++ b/toolkit/modules/subprocess/subprocess_win.worker.js
+@@ -396,6 +396,10 @@
+     } else if (written > 0) {
+       let { resolve } = this.shiftPending();
+ 
++      // The completed write owns the transferred buffer until this point.
++      if (written >= 4096) {
++        this.buffer.transfer(0);
++      }
+       this.buffer = null;
+       resolve(written);
+ 

@@ -68,12 +68,24 @@
 - name: dom.ipc.keepProcessesAlive.privilegedabout
   value: 0
 
+- name: javascript.options.compact_on_user_inactive_delay
+  value: 20000
+
+- name: javascript.options.mem.gc_high_frequency_small_heap_growth
+  value: 235
+
+- name: nyro.memory.backgroundGC
+  value: true
+
+- name: nyro.media.trimPlayedVideo
+  value: true
+
 # Per-process limit for decoded images.
 - name: image.mem.surfacecache.max_size_kb
   value: 393216
 
 - name: image.mem.surfacecache.min_expiration_ms
-  value: 20000
+  value: 10000
 
 - name: zen.themes.disable-all
   value: true

@@ -1,0 +1,73 @@
+diff --git a/toolkit/components/extensions/ExtensionChild.sys.mjs b/toolkit/components/extensions/ExtensionChild.sys.mjs
+index 16518ce34d2465347331d3049557a91bb6fa4e92..86b9be6a8f6edf8c1b1a94ddd78d83424457036c 100644
+--- a/toolkit/components/extensions/ExtensionChild.sys.mjs
++++ b/toolkit/components/extensions/ExtensionChild.sys.mjs
+@@ -304,13 +304,17 @@
+ 
+   sendPortMessage(json) {
+     if (this.conduit.actor) {
+-      return this.conduit.sendPortMessage({
+-        holder: this.holdMessage(
+-          `Port/${this.context.extension.id}/sendPortMessage/${this.name}`,
+-          `Port/${this.context.extension.id}/sendPortMessage/<anonymized>`,
+-          json
+-        ),
+-      });
++      const holder = this.holdMessage(
++        `Port/${this.context.extension.id}/sendPortMessage/${this.name}`,
++        `Port/${this.context.extension.id}/sendPortMessage/<anonymized>`,
++        json
++      );
++      try {
++        return this.conduit.sendPortMessage({ holder });
++      } finally {
++        // The actor serializes the payload synchronously, including in-process.
++        holder.discard();
++      }
+     }
+     throw new this.context.Error("Attempt to postMessage on disconnected port");
+   }
+@@ -368,7 +372,11 @@
+       json,
+       this
+     );
+-    return this.conduit.queryNativeMessage({ nativeApp, holder });
++    try {
++      return this.conduit.queryNativeMessage({ nativeApp, holder });
++    } finally {
++      holder.discard();
++    }
+   }
+ 
+   /** @type {(args: { context, extensionId?, message, callback, userScriptWorldId? }) => any} */
+@@ -377,15 +385,21 @@
+     // custom context to ensure that the return value is cloned into the right
+     // USER_SCRIPT world.
+     context ??= this.context;
+-    let response = this.conduit.queryRuntimeMessage({
+-      extensionId: extensionId || this.context.extension.id,
+-      holder: holdMessage(
+-        `Messenger/${this.context.extension.id}/sendRuntimeMessage`,
+-        null,
+-        message
+-      ),
+-      ...args,
+-    });
++    const holder = holdMessage(
++      `Messenger/${this.context.extension.id}/sendRuntimeMessage`,
++      null,
++      message
++    );
++    let response;
++    try {
++      response = this.conduit.queryRuntimeMessage({
++        extensionId: extensionId || this.context.extension.id,
++        holder,
++        ...args,
++      });
++    } finally {
++      holder.discard();
++    }
+     // If |response| is a rejected promise, the value will be sanitized by
+     // wrapPromise, according to the rules of context.normalizeError.
+     return context.wrapPromise(response, callback);

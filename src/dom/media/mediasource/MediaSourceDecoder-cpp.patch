@@ -1,0 +1,26 @@
+diff --git a/dom/media/mediasource/MediaSourceDecoder.cpp b/dom/media/mediasource/MediaSourceDecoder.cpp
+index 8bd7dd2a45cc14623fa0e2495e9f58f679fd671f..87b837d28f806961185578a619a97a46d0dec357 100644
+--- a/dom/media/mediasource/MediaSourceDecoder.cpp
++++ b/dom/media/mediasource/MediaSourceDecoder.cpp
+@@ -4,6 +4,7 @@
+ #include "MediaSourceDecoder.h"
+ 
+ #include <algorithm>
++#include <cmath>
+ 
+ #include "ExternalEngineStateMachine.h"
+ #include "MediaDecoder.h"
+@@ -314,6 +315,13 @@
+   return ExplicitDuration();
+ }
+ 
++bool MediaSourceDecoder::CanTrimPlayedVideo() {
++  MOZ_ASSERT(NS_IsMainThread());
++  return mMediaSource && !mEnded && !mMediaSource->HasLiveSeekableRange() &&
++         std::isfinite(GetDuration()) && mPlayState == PLAY_STATE_PLAYING &&
++         mPlaybackRate > 0 && mPlaybackRate <= 2 && !IsSeeking();
++}
++
+ MediaDecoderOwner::NextFrameStatus
+ MediaSourceDecoder::NextFrameBufferedStatus() {
+   MOZ_ASSERT(NS_IsMainThread());

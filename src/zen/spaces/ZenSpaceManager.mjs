@@ -276,6 +276,7 @@ class nsZenWorkspaces {
       inBackground: true,
       userContextId: 0,
       _forZenEmptyTab: true,
+      createLazyBrowser: true,
       skipAnimation: true,
       skipBackgroundNotify: true,
       bulkOrderedOpen: true,
@@ -2172,7 +2173,7 @@ class nsZenWorkspaces {
         container.insertBefore(emptyTab, container.firstChild);
         changed = true;
       }
-      if (changed && emptyTab.linkedBrowser) {
+      if (changed && emptyTab.linkedPanel && emptyTab.linkedBrowser) {
         gBrowser.TabStateFlusher.flush(emptyTab.linkedBrowser);
       }
     }
@@ -3299,7 +3300,29 @@ class nsZenWorkspaces {
     document.documentElement.setAttribute("zen-has-empty-tab", isEmpty);
   }
 
+  #emptyTabTimer;
+
+  #deferEmptyTab() {
+    window.clearTimeout(this.#emptyTabTimer);
+    this.#emptyTabTimer = window.setTimeout(() => {
+      window.requestIdleCallback(() => {
+        const tab = this._emptyTab;
+        if (!tab?.linkedPanel || !tab.hasAttribute("zen-empty-tab") ||
+            tab.selected || tab.closing || tab.pinned || tab.hasAttribute("busy") ||
+            tab.hasAttribute("soundplaying") || tab.hasAttribute("sharing")) return;
+        const page = tab.linkedBrowser;
+        if (page?.currentURI?.spec === "about:blank" && !page.userTypedValue &&
+            !page.canGoBack && !page.canGoForward) {
+          gBrowser.discardBrowser(tab);
+        }
+      });
+    }, 30_000);
+  }
+
   async onLocationChange(event) {
+    if (this._emptyTab && event.detail?.previousTab === this._emptyTab) {
+      this.#deferEmptyTab();
+    }
     let tab = event.target;
     this.#changeToEmptyTab();
     if (

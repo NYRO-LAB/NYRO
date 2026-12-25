@@ -44,5 +44,5 @@ $report=Get-Content -LiteralPath "$profile\scroll.json" -Raw | ConvertFrom-Json
 if ($report.profile -cne $profile -or !$report.offline -or $report.error -or $report.transitions) {throw "Invalid run in $dir. $($report.error) Sidebar transitions $($report.transitions)"}
 if ($WithoutLayers -and $report.renderer -cne 'WebRender') {throw "Expected GPU WebRender without the layer compositor, got $($report.renderer)"}
 $report | Select-Object renderer,remote,transitions,build,viewport
-$report.samples | Format-Table ms,scroll,frames,maximum,paused,stale
+$report.samples | Format-Table ms,scroll,frames,maximum,paused,stale,preloaded
 if ($report.samples.Count -lt 3 -or ($report.samples | Where-Object { $_.stale -or $_.paused -or !$_.frames })) {throw "Stalled scroll in $dir"}

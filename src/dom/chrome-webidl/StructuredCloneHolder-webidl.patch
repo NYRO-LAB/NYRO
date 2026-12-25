@@ -1,0 +1,12 @@
+diff --git a/dom/chrome-webidl/StructuredCloneHolder.webidl b/dom/chrome-webidl/StructuredCloneHolder.webidl
+index 08616681e36e151988c7e85d4c183dcb495195f1..841d89baa71de018a4e3291d4d31eae681c685b2 100644
+--- a/dom/chrome-webidl/StructuredCloneHolder.webidl
++++ b/dom/chrome-webidl/StructuredCloneHolder.webidl
+@@ -42,4 +42,7 @@
+    */
+   [Throws]
+   any deserialize(object global, optional boolean keepData = false);
++
++  /** Release serialized data without reading it back into JS. */
++  undefined discard();
+ };

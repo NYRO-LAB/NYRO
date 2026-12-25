@@ -1,0 +1,51 @@
+diff --git a/dom/base/nsJSEnvironment.cpp b/dom/base/nsJSEnvironment.cpp
+index 2ac15d4dacdd7d9b86840b5ab4df8ce3dbf36ec3..4da5c85aca18e38f942e991aab3b0c158618ae8d 100644
+--- a/dom/base/nsJSEnvironment.cpp
++++ b/dom/base/nsJSEnvironment.cpp
+@@ -71,6 +71,7 @@
+ #include "mozilla/dom/BindingUtils.h"
+ #include "mozilla/dom/BrowsingContext.h"
+ #include "mozilla/dom/CanvasRenderingContext2DBinding.h"
++#include "mozilla/dom/ContentChild.h"
+ #include "mozilla/dom/DOMException.h"
+ #include "mozilla/dom/DOMExceptionBinding.h"
+ #include "mozilla/dom/Element.h"
+@@ -210,6 +211,7 @@
+ 
+ class nsJSEnvironmentObserver final : public nsIObserver {
+   ~nsJSEnvironmentObserver() = default;
++  bool mBackgroundWebContent = false;
+ 
+  public:
+   NS_DECL_ISUPPORTS
+@@ -246,6 +248,20 @@
+     }
+   } else if (!nsCRT::strcmp(aTopic, "memory-pressure-stop")) {
+     nsJSContext::SetLowMemoryState(false);
++  } else if (!nsCRT::strcmp(aTopic, "ipc:process-priority-changed")) {
++    auto* child = ContentChild::GetSingleton();
++    if (!sShuttingDown && child && child->GetRemoteType().IsWeb() &&
++        !child->GetRemoteType().IsWebServiceWorker()) {
++      // Audio and video wake locks keep a process above BACKGROUND.
++      if (child->GetProcessPriority() == hal::PROCESS_PRIORITY_BACKGROUND &&
++          Preferences::GetBool("nyro.memory.backgroundGC", false)) {
++        mBackgroundWebContent = true;
++        sScheduler->UserIsInactive();
++      } else if (mBackgroundWebContent) {
++        mBackgroundWebContent = false;
++        sScheduler->UserIsActive();
++      }
++    }
+   } else if (!nsCRT::strcmp(aTopic, "user-interaction-inactive")) {
+     sScheduler->UserIsInactive();
+   } else if (!nsCRT::strcmp(aTopic, "user-interaction-active")) {
+@@ -1993,6 +2009,9 @@
+ 
+   nsIObserver* observer = new nsJSEnvironmentObserver();
+   obs->AddObserver(observer, "memory-pressure", false);
++  if (XRE_IsContentProcess()) {
++    obs->AddObserver(observer, "ipc:process-priority-changed", false);
++  }
+   obs->AddObserver(observer, "user-interaction-inactive", false);
+   obs->AddObserver(observer, "user-interaction-active", false);
+   obs->AddObserver(observer, "quit-application", false);

@@ -1,0 +1,77 @@
+diff --git a/toolkit/modules/subprocess/subprocess_common.sys.mjs b/toolkit/modules/subprocess/subprocess_common.sys.mjs
+index 819fd9159a48a3d59bb2d7271ca35b9029ddeb68..e59fdbbe97f1b427832bb4b26ba18824d6b2e066 100644
+--- a/toolkit/modules/subprocess/subprocess_common.sys.mjs
++++ b/toolkit/modules/subprocess/subprocess_common.sys.mjs
+@@ -17,7 +17,6 @@
+   obj
+ );
+ 
+-const { ArrayBuffer_transfer } = obj;
+ export const SubprocessConstants = obj.SubprocessConstants;
+ 
+ const BUFFER_SIZE = 32768;
+@@ -278,6 +277,7 @@
+     super(...args);
+ 
+     this.buffers = [];
++    this.bufferOffset = 0;
+ 
+     /**
+      * @property {integer} dataAvailable
+@@ -384,36 +384,31 @@
+       let length = pending.length || this.dataAvailable;
+ 
+       let result;
+-      let byteLength = this.buffers[0].byteLength;
+-      if (byteLength == length) {
++      const first = this.buffers[0];
++      if (!this.bufferOffset && length === first.byteLength) {
+         result = this.buffers.shift();
+-      } else if (byteLength > length) {
+-        let buffer = this.buffers[0];
+-
+-        this.buffers[0] = buffer.slice(length);
+-        result = ArrayBuffer_transfer(buffer, length);
++      } else if (length < first.byteLength - this.bufferOffset) {
++        // Only copy the requested bytes, not the unread tail.
++        result = first.slice(this.bufferOffset, this.bufferOffset + length);
++        this.bufferOffset += length;
+       } else {
+-        result = ArrayBuffer_transfer(this.buffers.shift(), length);
+-        let u8result = new Uint8Array(result);
+-
+-        while (byteLength < length) {
+-          let buffer = this.buffers[0];
+-          let u8buffer = new Uint8Array(buffer);
+-
+-          let remaining = length - byteLength;
+-
+-          if (buffer.byteLength <= remaining) {
++        const output = new Uint8Array(length);
++        let copied = 0;
++        while (copied < length) {
++          const buffer = this.buffers[0];
++          const count = Math.min(
++            length - copied,
++            buffer.byteLength - this.bufferOffset
++          );
++          output.set(new Uint8Array(buffer, this.bufferOffset, count), copied);
++          this.bufferOffset += count;
++          copied += count;
++          if (this.bufferOffset === buffer.byteLength) {
+             this.buffers.shift();
+-
+-            u8result.set(u8buffer, byteLength);
+-          } else {
+-            this.buffers[0] = buffer.slice(remaining);
+-
+-            u8result.set(u8buffer.subarray(0, remaining), byteLength);
++            this.bufferOffset = 0;
+           }
+-
+-          byteLength += Math.min(buffer.byteLength, remaining);
+         }
++        result = output.buffer;
+       }
+ 
+       this.dataAvailable -= result.byteLength;

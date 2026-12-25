@@ -6,10 +6,17 @@ Set-StrictMode -Version Latest
 $root = (Resolve-Path "$PSScriptRoot\..\..").Path
 $work = "$root\.dotbuild"
 $sourceVersion = '162.0.1'
-$viewportPatches = @(
+$nativePatches = @(
+  'src/dom/base/StructuredCloneBlob-h.patch'
+  'src/dom/base/nsJSEnvironment-cpp.patch'
+  'src/dom/chrome-webidl/StructuredCloneHolder-webidl.patch'
   'src/dom/ipc/BrowserChild-cpp.patch'
   'src/dom/ipc/BrowserParent-cpp.patch'
   'src/dom/ipc/DOMTypes-ipdlh.patch'
+  'src/dom/media/mediasource/MediaSourceDecoder-cpp.patch'
+  'src/dom/media/mediasource/MediaSourceDecoder-h.patch'
+  'src/dom/media/mediasource/TrackBuffersManager-cpp.patch'
+  'src/dom/media/mediasource/TrackBuffersManager-h.patch'
   'src/gfx/layers/wr/WebRenderBridgeParent-cpp.patch'
   'src/gfx/webrender_bindings/WebRenderAPI-cpp.patch'
   'src/gfx/webrender_bindings/WebRenderAPI-h.patch'
@@ -23,6 +30,12 @@ $viewportPatches = @(
   'src/gfx/wr/webrender_api/src/display_list-rs.patch'
   'src/layout/generic/nsSubDocumentFrame-cpp.patch'
   'src/layout/generic/nsVideoFrame-cpp.patch'
+  'src/toolkit/components/extensions/ExtensionChild-sys-mjs.patch'
+  'src/toolkit/components/extensions/ExtensionParent-sys-mjs.patch'
+  'src/toolkit/modules/subprocess/subprocess_common-sys-mjs.patch'
+  'src/toolkit/modules/subprocess/subprocess_shared-js.patch'
+  'src/toolkit/modules/subprocess/subprocess_win-worker-js.patch'
+  'src/toolkit/modules/subprocess/subprocess_worker_common-js.patch'
 )
 $rustVersion = '1.95.0'
 $node = 'node-v22.22.0-win-x64'
@@ -105,9 +118,9 @@ function Test-NYROConfig([ValidateSet('obj','o-both')][string]$ObjectDir='obj') 
   }
 }
 
-function Test-NYROViewportSource {
-  & git -C $root -c core.autocrlf=false apply --check --reverse --ignore-space-change --directory=engine -- @viewportPatches
-  if ($LASTEXITCODE) { throw 'The engine does not match the NYRO viewport patches. Import the current source before building.' }
+function Test-NYRONativeSource {
+  & git -C $root -c core.autocrlf=false apply --check --reverse --ignore-space-change --directory=engine -- @nativePatches
+  if ($LASTEXITCODE) { throw 'The engine does not match the NYRO native patches. Import the current source before building.' }
 }
 
 function Set-NYROBuildDependencies {

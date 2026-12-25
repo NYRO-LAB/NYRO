@@ -6,6 +6,7 @@ import { runInNewContext } from "node:vm";
 import { layoutFrom, mergeSidebar, profileLabel, sidebarFrom, themeFrom } from "../../src/nyro/NYROImport.mjs";
 import { parseProfileIndex } from "../../src/nyro/Profiles.mjs";
 import { readUpdateLines, updateProgress } from "../../src/nyro/NYROUpdate.sys.mjs";
+import { watchNewTabPreload } from "../../src/nyro/Windows.mjs";
 
 test("Updater handles split progress messages, unknown totals and signed completion", async () => {
   const chunks = ["progre", "ss 15 -1\r", "\nprogress 70 100\r\nverify", "ing\nready", ""];
@@ -131,6 +132,99 @@ function idleWindow(starting = false) {
     runIdle() { for (const task of idle) { idle.delete(task); task(); } },
   };
 }
+
+function preloadWindow() {
+  const lab = idleWindow();
+  const { win } = lab;
+  const browser = win.gBrowser;
+  win.BROWSER_NEW_TAB_URL = "about:newtab";
+  browser.getTabForBrowser = () => null;
+  const loader = {
+    enabled: true,
+    maybeCreatePreloadedBrowser() {
+      browser.preloadedBrowser ??= {
+        isConnected: true,
+        currentURI: { spec: "about:newtab" },
+        getAttribute: name => name === "preloadedState" ? "preloaded" : null,
+      };
+    },
+    removePreloadedBrowser() { browser.preloadedBrowser = null; },
+  };
+  watchNewTabPreload(win, loader);
+  return { ...lab, browser, loader };
+}
+
+test("Only the unused new-tab reserve expires, and opening another tab resets the delay", () => {
+  const { win, browser, advance, runIdle, calls } = preloadWindow();
+  const spare = browser.preloadedBrowser;
+  advance(30000);
+  browser.tabContainer.linkedPanel = "panel";
+  browser.tabContainer.dispatchEvent(new Event("TabOpen"));
+  runIdle();
+  assert.equal(browser.preloadedBrowser, spare);
+  advance(30000);
+  runIdle();
+  assert.equal(browser.preloadedBrowser, null);
+  assert.deepEqual(calls, []);
+  const key = name => win.dispatchEvent(Object.assign(new Event("keydown"), { key: name }));
+  key("ArrowDown");
+  assert.equal(browser.preloadedBrowser, null);
+  key("Control");
+  assert.ok(browser.preloadedBrowser);
+  advance(30000);
+  runIdle();
+  assert.equal(browser.preloadedBrowser, null);
+  win.closest = () => ({});
+  win.dispatchEvent(new Event("pointerover"));
+  assert.ok(browser.preloadedBrowser);
+  win.dispatchEvent(new Event("unload"));
+  advance(30000);
+  runIdle();
+  assert.ok(browser.preloadedBrowser);
+});
+
+test("Preload cleanup leaves attached, selected, replaced and disabled pages alone", () => {
+  for (const change of [
+    ({ browser }) => { browser.selectedBrowser = browser.preloadedBrowser; },
+    ({ browser }) => { browser.getTabForBrowser = () => browser.selectedTab; },
+    ({ browser }) => { browser.preloadedBrowser.getAttribute = () => null; },
+    ({ browser }) => { browser.preloadedBrowser.currentURI.spec = "about:blank"; },
+    ({ win }) => { win.BROWSER_NEW_TAB_URL = "moz-extension://example/newtab"; },
+    ({ loader }) => { loader.enabled = false; },
+  ]) {
+    const lab = preloadWindow();
+    change(lab);
+    lab.advance(30000);
+    lab.runIdle();
+    assert.ok(lab.browser.preloadedBrowser);
+  }
+});
+
+test("A released reserve stays asleep in hidden windows or after a new-tab override", () => {
+  const { win, browser, advance, runIdle, loader } = preloadWindow();
+  advance(30000);
+  runIdle();
+  const enter = () => win.dispatchEvent(new Event("pointerover"));
+  win.closest = () => null;
+  enter();
+  assert.equal(browser.preloadedBrowser, null);
+  win.closest = () => ({});
+  win.document.hidden = true;
+  enter();
+  assert.equal(browser.preloadedBrowser, null);
+  win.document.hidden = false;
+  loader.enabled = false;
+  enter();
+  assert.equal(browser.preloadedBrowser, null);
+  loader.enabled = true;
+  win.BROWSER_NEW_TAB_URL = "moz-extension://example/newtab";
+  enter();
+  assert.equal(browser.preloadedBrowser, null);
+  win.BROWSER_NEW_TAB_URL = "about:newtab";
+  win.dispatchEvent(new Event("unload"));
+  enter();
+  assert.equal(browser.preloadedBrowser, null);
+});
 
 test("A burst of tab closures has one idle cleanup and a cooldown", () => {
   const lab = idleWindow();

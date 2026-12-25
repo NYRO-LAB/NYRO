@@ -1,0 +1,13 @@
+diff --git a/dom/base/StructuredCloneBlob.h b/dom/base/StructuredCloneBlob.h
+index e1904dfc8d615b50e7f1fc0cbd8fc501d2a04025..4088964ed569b5fbfc3f8ef45b49cf72b81421f5 100644
+--- a/dom/base/StructuredCloneBlob.h
++++ b/dom/base/StructuredCloneBlob.h
+@@ -46,6 +46,8 @@
+                    bool aKeepData, JS::MutableHandle<JS::Value> aResult,
+                    ErrorResult& aRv);
+ 
++  void Discard() { mHolder.reset(); }
++
+   uint64_t DataSize() {
+     return mHolder.isSome() && mHolder->HasData() ? mHolder->BufferData().Size()
+                                                   : 0;

@@ -6,4 +6,7 @@
           prefs.getStringPref("wallpaper", "") === "blue-purple" &&
           !PrivateBrowsingUtils.isContentWindowPrivate(this.contentWindow)) {
         doc.documentElement.setAttribute("nyro-start-art", "");
+        const wallpaper = new this.contentWindow.Image();
+        wallpaper.src = "chrome://branding/content/blue-purple.avif";
+        wallpaper.decode().catch(() => {});
       }
