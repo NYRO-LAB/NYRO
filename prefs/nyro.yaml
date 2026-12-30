@@ -2,6 +2,10 @@
 - name: intl.locale.requested
   value: "de"
 
+- name: browser.download.autohideButton
+  value: false
+  locked: true
+
 - name: zen.library.enabled
   value: false
   locked: true

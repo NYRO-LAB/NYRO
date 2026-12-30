@@ -12,7 +12,39 @@
   }
 }
 
-#appMenu-mainView :is(#appMenu-print-button2, #appMenu-save-file-button2,
+#urlbar #downloads-button {
+  order: 998;
+  flex: none;
+  align-self: center;
+  appearance: none;
+  min-width: 24px;
+  margin: 0 !important;
+  padding: 0 !important;
+  border-radius: var(--urlbar-icon-border-radius);
+  background: transparent;
+  color: inherit;
+  fill: currentColor;
+  fill-opacity: var(--toolbarbutton-icon-fill-opacity, 0.8);
+
+  & > .toolbarbutton-badge-stack {
+    margin: 0 !important;
+    padding: 4px !important;
+    border-radius: inherit;
+  }
+}
+:root[zen-single-toolbar="true"] #urlbar:not([breakout-extend]) #downloads-button {
+  order: 2;
+}
+
+:root[zen-single-toolbar="true"] #urlbar:not([breakout-extend]) #zen-site-data-icon-button {
+  visibility: visible;
+  opacity: 1;
+}
+
+#toolbar-context-customize, .viewCustomizeToolbar, [command="cmd_CustomizeToolbars"],
+:is(menuseparator, toolbarseparator):has(+ [command="cmd_CustomizeToolbars"]),
+#toolbar-context-autohide-downloads-button, #downloads-button-autohide-panel,
+#appMenu-mainView :is(#appMenu-downloads-button, #appMenu-print-button2, #appMenu-save-file-button2,
   #appMenu-find-button2, #appMenu-zoom-controls, #appMenu-bookmarks-button,
   #appMenu-help-button2, #appMenu-quit-button2, #appMenu-referrals-button,
   #appMenu-referrals-separator, toolbarseparator:has(+ #appMenu-quit-button2, + #appMenu-print-button2)),

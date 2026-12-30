@@ -304,6 +304,121 @@ gZenStartup.promiseInitialized.then(async () => {
     await capture(window, "browser.png");
     await capture(window, "navigation.png", new window.DOMRect(0, 0, 216, 115));
     report.actions = [...document.getElementById("nyro-actions").children].map(el=>[el.id,el.hidden, el.getAttribute("label")]);
+    const byId = id => document.getElementById(id);
+    const downloads = byId("downloads-button");
+    const checkDownloads = where => {
+      const [left, right, y, w, h] = bounds(downloads);
+      const bar = bounds(byId("urlbar"));
+      const slider = bounds(byId("zen-site-data-icon-button"));
+      check(byId("urlbar").contains(downloads) && w >= 22 && h >= 22 &&
+        left >= bar[0] && right <= bar[1] && getComputedStyle(downloads).visibility === "visible" &&
+        downloads.contains(document.elementFromPoint(left + w / 2, y + h / 2)),
+        "reachable download indicator in " + where);
+      if (slider[3] && slider[4]) {
+        check(slider[0] >= right && slider[0] - right <= 4 &&
+          Math.abs(y + h / 2 - slider[2] - slider[4] / 2) <= 1, "downloads next to site controls in " + where);
+      }
+    };
+    checkDownloads("address bar");
+    check(document.querySelectorAll("#downloads-button").length === 1 &&
+      !Services.prefs.getBoolPref("browser.download.autohideButton") &&
+      Services.prefs.prefIsLocked("browser.download.autohideButton"), "fixed downloads");
+    {
+      const toolbarMenu = byId("toolbar-context-menu");
+      const trigger = new window.Event("");
+      downloads.dispatchEvent(trigger);
+      toolbarMenu.openPopup(downloads, "after_end", 0, 0, true, false, trigger);
+      await until(() => toolbarMenu.state === "open");
+      check(byId("cmd_CustomizeToolbars").hasAttribute("disabled") &&
+        getComputedStyle(byId("toolbar-context-customize")).display === "none" &&
+        !bounds(byId("toolbar-context-autohide-downloads-button"))[4], "toolbar customization removed");
+      toolbarMenu.hidePopup();
+      await until(() => toolbarMenu.state === "closed");
+    }
+    {
+      const { Downloads } = ChromeUtils.importESModule("resource://gre/modules/Downloads.sys.mjs");
+      const list = await Downloads.getList(Downloads.PUBLIC);
+      const file = path("download-test.txt");
+      const item = await Downloads.createDownload({ source: "data:text/plain,NYRO", target: file });
+      await list.add(item);
+      await item.start();
+      check(item.succeeded && await IOUtils.readUTF8(file) === "NYRO", "local download");
+      const r = downloads.getBoundingClientRect();
+      for (const type of ["mousedown", "mouseup"]) {
+        window.synthesizeMouseEvent(type, r.x + r.width / 2, r.y + r.height / 2, {button:0, clickCount:1});
+      }
+      const panel = byId("downloadsPanel");
+      await until(() => panel.state === "open" && byId("downloadsListBox").querySelector("richlistitem"));
+      check(downloads.contains(panel.anchorNode) && !gURLBar.focused &&
+        byId("zen-unified-site-data-panel").state === "closed", "download panel has its own anchor");
+      panel.hidePopup();
+      await until(() => panel.state === "closed");
+      await list.remove(item);
+      await IOUtils.remove(file);
+    }
+    {
+      const current = gBrowser.selectedTab;
+      const makeTab = () => gBrowser.addTrustedTab("data:text/html,<title>NYRO</title>", {skipAnimation:true});
+      const a = makeTab(), b = makeTab();
+      gBrowser.selectedTab = a;
+      await until(() => [a,b].every(t => t.linkedBrowser.contentTitle === "NYRO"));
+      gBrowser.translateTabContextMenu();
+      const menu = byId("tabContextMenu");
+      const more = byId("nyro-tab-more-popup");
+      const show = async tab => {
+        const event = new window.Event("");
+        tab.dispatchEvent(event);
+        menu.openPopup(tab, "end_after", 0, 0, true, false, event);
+        await until(() => menu.state === "open");
+        const visible = [...menu.children].filter(e => bounds(e)[4] > 0);
+        check(!visible.some((el, i) => el.localName === "menuseparator" &&
+          (!i || !visible[i+1] || visible[i-1].localName === "menuseparator")), "tab menu separators");
+        return visible.filter(e => e.localName !== "menuseparator").map(e => e.id);
+      };
+      const close = async () => {
+        menu.hidePopup();
+        await until(() => menu.state === "closed");
+      };
+      const normal = await show(a);
+      check(normal.slice(0,3).join() === "context_zen-add-essential,context_toggleMuteTab,context_unloadTab" &&
+        normal.includes("nyro-tab-more") && normal.includes("context_closeTab") && normal.length <= 9,
+        "compact tab menu");
+      byId("nyro-tab-more").openMenu(true);
+      await until(() => more.state === "open");
+      check(["context_zen-edit-tab-title", "context_moveTabOptions", "context_sendTabToDevice",
+        "context_closeTabOptions"].every(id => more.contains(byId(id))), "secondary tab actions");
+      byId("context_moveTabOptions").openMenu(true);
+      await until(() => byId("moveTabOptionsMenu").state === "open");
+      check(byId("context_zen-add-essential").parentElement === menu, "move menu keeps Essentials in place");
+      await close();
+      await show(a);
+      byId("context_zen-add-essential").doCommand();
+      await close();
+      await until(() => a.hasAttribute("zen-essential"));
+      const essential = await show(a);
+      check(essential.slice(0,4).join() ===
+        "context_zen-remove-essential,context_zen-edit-pinned-page,context_toggleMuteTab,context_unloadTab" &&
+        byId("context_zen-edit-pinned-page").contains(byId("context_zen-edit-tab-icon")),
+        "Essential actions first");
+      byId("context_zen-remove-essential").doCommand();
+      await close();
+      await until(() => !a.hasAttribute("zen-essential"));
+      await show(a);
+      check(more.contains(byId("context_zen-edit-tab-icon")), "icon action back in secondary menu");
+      byId("context_toggleMuteTab").doCommand();
+      await close();
+      check(a.muted, "tab mute command");
+      gBrowser.addToMultiSelectedTabs(a);
+      gBrowser.addToMultiSelectedTabs(b);
+      const multi = await show(a);
+      check(multi[1] === "context_toggleMuteSelectedTabs" && multi[2] === "context_unloadTab" &&
+        multi.includes("context_duplicateTabs"), "tab multiselection");
+      gBrowser.clearMultiSelectedTabs();
+      await close();
+      gBrowser.selectedTab = current;
+      for (const t of [a,b]) gBrowser.removeTab(t, {animate:false});
+      await delay(250);
+    }
 
     {
       const prior = gBrowser.selectedTab;
@@ -325,6 +440,7 @@ gZenStartup.promiseInitialized.then(async () => {
         !report.wallpaper.categories.includes("firefox") &&
         !state.Wallpapers.wallpaperList.some(w => w.category === "firefox"), "offline new tab and filtered wallpaper catalog");
       await capture(window, "newtab.png");
+      checkDownloads("new tab");
       gBrowser.selectedTab = prior;
       gBrowser.removeTab(newTab, {animate: false});
       if (placeholder && placeholder !== prior) {
@@ -438,26 +554,26 @@ gZenStartup.promiseInitialized.then(async () => {
     const renderUpdate = (phase, data) => about.zenAboutDialog.renderUpdate({ phase, ...data });
     const updateButton = info.getElementById("nyro-check-update");
     const bar = info.getElementById("nyro-update-progress");
-    renderUpdate("downloading", { version: "0.1.11", loaded: 63379658, total: 158449143 });
+    renderUpdate("downloading", { version: "0.1.12", loaded: 63379658, total: 158449143 });
     await capture(about, "update-progress.png");
     check(bar.value === 63379658 && bar.max === 158449143 && bar.getBoundingClientRect().width > 250 &&
       info.getElementById("nyro-update-status").textContent.includes("63,4 / 158,4 MB · 40 %") &&
       updateButton.textContent === "Abbrechen" && content.scrollHeight <= content.clientHeight + 1,
       "visible update download progress");
-    renderUpdate("downloading", { version: "0.1.11", loaded: 400000, total: -1 });
+    renderUpdate("downloading", { version: "0.1.12", loaded: 400000, total: -1 });
     check(!bar.hasAttribute("value") && info.getElementById("nyro-update-status").textContent === "0,4 MB",
       "unknown update length");
-    renderUpdate("verifying", { version: "0.1.11" });
+    renderUpdate("verifying", { version: "0.1.12" });
     await delay(80);
     check(updateButton.hidden && info.getElementById("nyro-update-status").textContent.includes("Signatur"),
       "update signature check");
-    renderUpdate("ready", { version: "0.1.11" });
+    renderUpdate("ready", { version: "0.1.12" });
     await delay(90);
     check(bar.parentElement.hidden && updateButton.textContent === "Neu starten", "restart update action");
     renderUpdate("idle");
     await delay(90);
     check(info.documentElement.getAttribute("title") === "Über NYRO" &&
-      info.getElementById("zen-about-version-text").textContent.includes("0.1.11a") &&
+      info.getElementById("zen-about-version-text").textContent.includes("0.1.12a") &&
       info.getElementById("nyro-check-update").textContent.includes("Updates suchen") &&
       info.querySelector('#zen-about-community a[href="https://github.com/NYRO-LAB/NYRO"]')?.textContent === "NYRO" &&
       info.querySelector('#zen-about-community a[href="https://github.com/zen-browser/desktop"]')?.textContent === "Zen Browser" &&
@@ -1124,6 +1240,7 @@ gZenStartup.promiseInitialized.then(async () => {
     const footerActions = document.getElementById("nyro-actions");
     const spaceLabel = document.querySelector("#nyro-space-switcher .toolbarbutton-text");
     const checkSidebar = side => {
+      checkDownloads("sidebar " + side);
       const boxes = dims();
       const [left, right] = boxes["#navigator-toolbox"];
       const top = bounds(gBrowser.selectedBrowser.closest(".browserSidebarContainer"))[2];
@@ -1279,6 +1396,8 @@ gZenStartup.promiseInitialized.then(async () => {
     await until(() => document.getElementById("appmenu-moreTools")?.hasAttribute("visible"));
     await delay(350);
     report.toolsState = PanelUI.panel.state;
+    check(!report.menuVisible.includes("appMenu-downloads-button") &&
+      !bounds(byId("appmenu-moreTools-button"))[4], "no duplicate downloads or toolbar editor");
     PanelUI.hide();
     await delay(300);
     document.getElementById("nyro-bookmarks").doCommand();

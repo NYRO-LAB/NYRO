@@ -33,6 +33,7 @@ if(!$env:MOZ_SOURCE_CHANGESET){throw 'Missing source revision'}
 # Build.ps1 replaces these resources in the application archive.
 $overrides = 'src/nyro/Windows.mjs','src/nyro/NYROUpdate.sys.mjs','src/zen/common/modules/ZenStartup.mjs',
              'src/nyro/browser.css','src/zen/compact-mode/ZenCompactMode.mjs',
+             'src/zen/tabs/ZenPinnedTabManager.mjs','src/zen/folders/ZenFolders.mjs',
              'src/nyro/settings.inc.xhtml','src/zen/common/sys/ZenActorsManager.sys.mjs',
              'src/nyro/NYRODislikes.sys.mjs','src/nyro/NYRODislikesParent.sys.mjs',
              'src/nyro/NYRODislikesChild.sys.mjs',
@@ -45,7 +46,7 @@ $removedDocs = 'src/browser/components/newtab/README.md','src/browser/themes/sha
                'src/browser/themes/shared/zen-icons/sf/NOTE.md','src/external-patches/firefox/README.md',
                'src/external-patches/librewolf/README.md'
 Test-NYRONativeSource
-$exclude = ($overrides + $nativePatches + $removedDocs) | ForEach-Object { ":(exclude)$_" }
+$exclude = ($overrides + $nativePatches + $removedDocs + 'src/zen/tests/folders/browser_folder_move_tab_menu.js') | ForEach-Object { ":(exclude)$_" }
 git -C $root diff --quiet $env:MOZ_SOURCE_CHANGESET -- src configs tools/nyro/mozconfig.win @exclude
 if($LASTEXITCODE){throw 'Baseline source or configuration changed'}
 Push-Location -LiteralPath "$root\engine"

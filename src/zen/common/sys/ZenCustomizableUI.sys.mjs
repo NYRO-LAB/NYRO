@@ -16,6 +16,8 @@ export const ZenCustomizableUI = new (class {
   ];
 
   startup(CustomizableUIInternal) {
+    // Drop the old overflow anchor before any browser window is built.
+    CustomizableUIInternal.removeWidgetFromArea("downloads-button");
     CustomizableUIInternal.registerArea(
       "zen-sidebar-top-buttons",
       {

@@ -299,9 +299,8 @@ class nsZenFolders extends nsZenDOMOperatedFeature {
         document.l10n.setAttributes(header, "zen-move-tab-default-profile");
       }
       rows.push(header);
-      if (essentialsItem && containerId === activeContainerId) {
-        rows.push(essentialsItem);
-      } else if (essentialsItem && gZenWorkspaces.containerSpecificEssentials) {
+      if (essentialsItem && containerId !== activeContainerId &&
+          gZenWorkspaces.containerSpecificEssentials) {
         rows.push(this.#createOtherProfileEssentialsItem(containerId));
       }
       for (const space of spaces) {
@@ -310,7 +309,7 @@ class nsZenFolders extends nsZenDOMOperatedFeature {
       rows.push(document.createXULElement("menuseparator"));
     }
     menu.prepend(...rows);
-    this.#moveTabMenuItems = rows.filter(row => row !== essentialsItem);
+    this.#moveTabMenuItems = rows;
   }
 
   #createOtherProfileEssentialsItem(containerId) {

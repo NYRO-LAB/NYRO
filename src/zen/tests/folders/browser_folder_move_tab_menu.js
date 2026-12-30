@@ -83,15 +83,14 @@ add_task(async function test_Move_Tab_Menu_Tree() {
   let menu = await openMoveTabMenu(tab);
   const top = labelsOf(menu, "context_moveToStart");
   Assert.equal(top[0], "Default Profile", "The profile heads its spaces");
-  Assert.equal(top[1], "Essentials", "Then its Essentials entry");
-  ok(top[2].endsWith(home.name), "Then each of its spaces");
-  ok(top[3].endsWith("Work"));
-  Assert.equal(top[4], "---");
-  Assert.equal(top.length, 5);
+  ok(top[1].endsWith(home.name), "Then each of its spaces");
+  ok(top[2].endsWith("Work"));
+  Assert.equal(top[3], "---");
+  Assert.equal(top.length, 4);
   Assert.equal(
-    menu.children[1].id,
-    "context_zen-add-essential",
-    "The Essentials entry lives in the Move Tab menu"
+    document.getElementById("context_zen-add-essential").parentNode.id,
+    "tabContextMenu",
+    "Moving tabs keeps the Essentials action in the main menu"
   );
 
   const homePopup = spaceMenu(menu, home.name).menupopup;
@@ -144,8 +143,8 @@ add_task(async function test_Move_Tab_Menu_Tree() {
 
   Assert.equal(
     labelsOf(menu, "context_moveToStart").length,
-    1,
-    "Closing the menu leaves only the Essentials entry"
+    0,
+    "Closing the menu clears the generated rows"
   );
 
   const separateEssentials = gZenWorkspaces.containerSpecificEssentials;
@@ -160,8 +159,8 @@ add_task(async function test_Move_Tab_Menu_Tree() {
   const rows = labelsOf(menu, "context_moveToStart");
   Assert.equal(
     rows.filter(label => label == "Essentials").length,
-    2,
-    "Every profile shows its Essentials entry, even with no Essentials yet"
+    1,
+    "Only the other profile lists its Essentials here"
   );
   const otherEssentials = Array.from(menu.children).find(
     item => item.label == "Essentials" && item.id != "context_zen-add-essential"

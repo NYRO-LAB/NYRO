@@ -250,6 +250,8 @@ try {
   Write-Entry ($base + "ZenUIManager.mjs") (Read-Source "src/zen/common/modules/ZenUIManager.mjs")
   Write-Entry ($base + "zen-components/ZenCompactMode.mjs") (Read-Source "src/zen/compact-mode/ZenCompactMode.mjs")
   Write-Entry "modules/ZenUIMigration.sys.mjs" (Read-Source "src/zen/common/sys/ZenUIMigration.sys.mjs")
+  Write-Entry ($base + "zen-components/ZenPinnedTabManager.mjs") (Read-Source "src/zen/tabs/ZenPinnedTabManager.mjs")
+  Write-Entry ($base + "zen-components/ZenFolders.mjs") (Read-Source "src/zen/folders/ZenFolders.mjs")
   Write-Entry ($base + "zen-components/ZenDownloadAnimation.mjs") (Read-Source "src/zen/downloads/ZenDownloadAnimation.mjs")
   Write-Entry "modules/ZenCustomizableUI.sys.mjs" (Read-Source "src/zen/common/sys/ZenCustomizableUI.sys.mjs")
   Write-Entry "modules/zen/kbs/ZenKeyboardShortcuts.sys.mjs" (Read-Source "src/zen/kbs/ZenKeyboardShortcuts.sys.mjs")
@@ -289,7 +291,21 @@ try {
   $ui = $ui.Replace('<command id="Tools:AIWindow" />', '<command id="Tools:AIWindow" disabled="true" />')
   $ui = $ui.Replace('<command id="Tools:ChatsHistory" />', '<command id="Tools:ChatsHistory" disabled="true" />')
   $ui = $ui -creplace '<key id="viewGenaiChatSidebarKb"[^>]*/>', ''
+  $ui = $ui.Replace('<command id="cmd_CustomizeToolbars" />', '<command id="cmd_CustomizeToolbars" disabled="true" />')
+  $downloads = [regex]::Matches($ui, '(?s)<toolbarbutton id="downloads-button"[^>]*>.*?</toolbarbutton>')
+  $identity = '<box id="identity-box"'
+  if ($downloads.Count -ne 1 -or !$ui.Contains($identity)) { throw "Unexpected address bar or download indicator" }
+  $button = $downloads[0].Value.Replace('toolbarbutton-1 chromeclass-toolbar-additional', 'toolbarbutton-1')
+  $button = $button.Replace('removable="true"', 'removable="false" skipintoolbarset="true"')
+  $button = $button.Replace('cui-areatype="toolbar"', 'urlbar-slot="site-info"').Replace('hidden="true"', '')
+  $ui = $ui.Replace($downloads[0].Value, '').Replace($identity, $button + [Environment]::NewLine + $identity)
   Write-Entry $file $ui
+
+  $file = $base + "browser.js"
+  $browser = Read-Entry $file
+  $entry = 'return new CustomizeMode(window);'
+  if (!$browser.Contains($entry)) { throw 'Missing toolbar customization entry point' }
+  Write-Entry $file ($browser.Replace($entry, 'return Object.assign(new CustomizeMode(window), { enter() {}, setTab() {} });'))
   $file = $base + "preferences/preferences.xhtml"
   $ui = (Read-Entry $file) -creplace '(?s)<html:moz-page-nav-button id="category-zen-marketplace".*?</html:moz-page-nav-button>|<html:template id="template-paneZenMarketplace">.*?</html:template>|<script [^>]+src="chrome://browser/content/preferences/zen-settings.js"/>',''
   $ui = $ui -creplace '(?s)<html:moz-page-nav-button id="category-ai-features".*?</html:moz-page-nav-button>', ''

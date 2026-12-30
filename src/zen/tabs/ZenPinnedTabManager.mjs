@@ -65,6 +65,7 @@ class ZenPinnedTabsObserver {
 
 class nsZenPinnedTabManager extends nsZenDOMOperatedFeature {
   init() {
+    this.#configureTabMenu();
     if (!this.enabled) {
       return;
     }
@@ -746,62 +747,47 @@ class nsZenPinnedTabManager extends nsZenDOMOperatedFeature {
       return;
     }
     const elements = window.MozXULElement.parseXULToFragment(`
-            <menuseparator id="context_zen-pinned-tab-separator" hidden="true"/>
+            <menuitem id="context_zen-add-essential"
+                      data-l10n-id="nyro-tab-add-essential"
+                      hidden="true"
+                      command="cmd_contextZenAddToEssentials"/>
+            <menuitem id="context_zen-remove-essential"
+                      data-lazy-l10n-id="tab-context-zen-remove-essential"
+                      hidden="true"
+                      command="cmd_contextZenRemoveFromEssentials"/>
+            <menuitem id="context_zen-edit-tab-title"
+                      data-lazy-l10n-id="tab-context-zen-edit-title"
+                      hidden="true"/>
+            <menuitem id="context_zen-edit-tab-icon"
+                      data-lazy-l10n-id="tab-context-zen-edit-icon"/>
+            <menuseparator id="context_zen-pinned-tab-separator"/>
             <menu id="context_zen-edit-pinned-page"
                   data-lazy-l10n-id="tab-context-zen-edit-pinned-page"
                   data-l10n-args="{&quot;isEssential&quot;:&quot;&quot;}"
                   hidden="true">
               <menupopup>
+                <menuitem id="context_zen-pinned-url" disabled="true"/>
                 <menuitem id="context_zen-edit-pinned-url"
                           data-lazy-l10n-id="tab-context-zen-edit-pinned-url"
                           command="cmd_zenEditPinnedUrl"/>
                 <menuitem id="context_zen-replace-pinned-url-with-current"
                           data-lazy-l10n-id="tab-context-zen-replace-pinned-url-with-current"
                           data-l10n-args="{&quot;isEssential&quot;:&quot;&quot;}"/>
-                <menuitem id="context_zen-pinned-url" disabled="true"/>
                 <menuseparator/>
-                <menuitem id="context_zen-pinned-url-description"
-                          disabled="true"
-                          data-lazy-l10n-id="tab-context-zen-pinned-url-description"
-                          data-l10n-args="{&quot;isEssential&quot;:&quot;&quot;}"/>
+                <menuitem id="context_zen-reset-pinned-tab"
+                          data-lazy-l10n-id="tab-context-zen-reset-pinned-tab"
+                          data-l10n-args="{&quot;isEssential&quot;:&quot;&quot;}"
+                          hidden="true"
+                          command="cmd_zenPinnedTabResetNoTab"/>
               </menupopup>
             </menu>
-            <menuitem id="context_zen-reset-pinned-tab"
-                      data-lazy-l10n-id="tab-context-zen-reset-pinned-tab"
-                      data-l10n-args="{&quot;isEssential&quot;:&quot;&quot;}"
-                      hidden="true"
-                      command="cmd_zenPinnedTabResetNoTab"/>
         `);
-    document.getElementById("tabContextMenu").appendChild(elements);
+    document.getElementById("tabContextMenu").prepend(elements);
 
     document
       .getElementById("context_zen-replace-pinned-url-with-current")
       .addEventListener("command", () => this.replacePinnedUrlWithCurrent());
 
-    document.getElementById("moveTabOptionsMenu").prepend(
-      window.MozXULElement.parseXULToFragment(`
-            <menuitem id="context_zen-add-essential"
-                      data-l10n-id="tab-context-zen-move-to-essentials"
-                      hidden="true"
-                      disabled="true"
-                      command="cmd_contextZenAddToEssentials"/>
-        `)
-    );
-    const element = window.MozXULElement.parseXULToFragment(`
-            <menuitem id="context_zen-remove-essential"
-                      data-lazy-l10n-id="tab-context-zen-remove-essential"
-                      hidden="true"
-                      command="cmd_contextZenRemoveFromEssentials"/>
-            <menuseparator/>
-            <menuitem id="context_zen-edit-tab-title"
-                      data-lazy-l10n-id="tab-context-zen-edit-title"
-                      hidden="true"/>
-            <menuitem id="context_zen-edit-tab-icon"
-                      data-lazy-l10n-id="tab-context-zen-edit-icon"/>
-            <menuseparator/>
-        `);
-
-    document.getElementById("context_pinTab")?.before(element);
     document
       .getElementById("context_zen-edit-tab-title")
       .addEventListener("command", event => {
@@ -830,7 +816,58 @@ class nsZenPinnedTabManager extends nsZenDOMOperatedFeature {
       });
   }
 
+  #configureTabMenu() {
+    const menu = document.getElementById("tabContextMenu");
+    menu.append(window.MozXULElement.parseXULToFragment(`
+      <menu id="nyro-tab-more" data-l10n-id="nyro-tab-more">
+        <menupopup id="nyro-tab-more-popup"/>
+      </menu>
+    `));
+    const tooltip = document.getElementById("tabbrowser-tab-tooltip");
+    tooltip.addEventListener("popupshowing", event => {
+      if (menu.state === "showing" || menu.state === "open") {
+        event.preventDefault();
+      }
+    });
+    const optional = selector => ({ selector, optional: true });
+    const essentials = this.enabled ? [
+      "#context_zen-add-essential", "#context_zen-remove-essential",
+      "#context_zen-edit-pinned-page", "#context_zen-pinned-tab-separator",
+    ] : [];
+    const main = [
+      ...essentials,
+      "#context_toggleMuteTab", "#context_toggleMuteSelectedTabs",
+      "#context_unloadTab", "#context_playTab", "#context_playSelectedTabs",
+      "#context_openAndOrganizeSeparator",
+      "#context_reloadTab", "#context_reloadSelectedTabs",
+      "#context_duplicateTab", "#context_duplicateTabs", "#nyro-tab-more",
+      "#context_tabToolsSeparator", "#context_closeTab", "#context_undoCloseTab",
+    ];
+    const fixed = new Set(main);
+    const keep = ["fullscreen", "extensions", "unused"];
+    for (const layout of Object.values(TabContextMenu.MENU_SECTIONS)) {
+      const secondary = layout.tabContextMenu
+        .filter(section => !keep.includes(section.name))
+        .flatMap(section => section.items.flat())
+        .filter(item => !fixed.has(item));
+      layout.tabContextMenu = [
+        { name: "primary", items: main },
+        ...layout.tabContextMenu.filter(section => keep.includes(section.name)),
+      ];
+      layout["nyro-tab-more-popup"] = [{
+        name: "secondary",
+        items: [
+          optional("#context_zen-edit-tab-title"), optional("#context_zen-edit-tab-icon"),
+          optional("#context_zenIntegrationsPill"),
+          optional("#context_zenSplitTabs"), optional("#context_zenShareSplitView"),
+          ...secondary,
+        ],
+      }];
+    }
+  }
+
   updatePinnedTabContextMenu(contextTab) {
+    document.getElementById("tabbrowser-tab-tooltip").hidePopup();
     if (!this.enabled) {
       document.getElementById("context_pinTab").hidden = true;
       return;
@@ -850,20 +887,15 @@ class nsZenPinnedTabManager extends nsZenDOMOperatedFeature {
       "context_zen-replace-pinned-url-with-current"
     );
     const zenPinnedUrl = document.getElementById("context_zen-pinned-url");
-    const zenPinnedUrlDescription = document.getElementById(
-      "context_zen-pinned-url-description"
-    );
-    [zenResetPinnedTab, zenEditPinnedPage].forEach(element => {
-      element.hidden = !isVisible;
-    });
-    [
-      zenResetPinnedTab,
-      zenEditPinnedPage,
-      zenReplacePinnedUrl,
-      zenPinnedUrlDescription,
-    ].forEach(element => {
-      document.l10n.setArgs(element, { isEssential });
-    });
+    zenEditPinnedPage.hidden = !isVisible;
+    zenResetPinnedTab.hidden = !isVisible;
+    if (isVisible) {
+      document.l10n.setAttributes(zenEditPinnedPage,
+        isEssential ? "nyro-tab-edit-essential" : "tab-context-zen-edit-pinned-page",
+        { isEssential });
+      document.l10n.setArgs(zenResetPinnedTab, { isEssential });
+      document.l10n.setArgs(zenReplacePinnedUrl, { isEssential });
+    }
     zenReplacePinnedUrl.disabled = this.#isPinnedUrl(
       contextTab,
       contextTab.linkedBrowser?.currentURI?.spec
@@ -872,14 +904,8 @@ class nsZenPinnedTabManager extends nsZenDOMOperatedFeature {
     zenPinnedUrl.hidden = !pinnedUrlLabel;
     zenPinnedUrl.label = pinnedUrlLabel;
     zenAddEssential.hidden = Boolean(isEssential);
-    document.l10n
-      .formatValue("tab-context-zen-add-essential-badge", {
-        num: gBrowser._numZenEssentialItems,
-        max: this.maxEssentialTabs,
-      })
-      .then(badgeText => {
-        zenAddEssential.setAttribute("badge", badgeText);
-      });
+    zenAddEssential.setAttribute("badge",
+      `${gBrowser._numZenEssentialItems}/${this.maxEssentialTabs}`);
     document
       .getElementById("cmd_contextZenAddToEssentials")
       .toggleAttribute("disabled", !this.canEssentialBeAdded(contextTab));
@@ -892,8 +918,15 @@ class nsZenPinnedTabManager extends nsZenDOMOperatedFeature {
     document.getElementById("context_unpinSelectedTabs").hidden =
       document.getElementById("context_unpinSelectedTabs").hidden ||
       isEssential;
-    document.getElementById("context_zen-pinned-tab-separator").hidden =
-      !isVisible;
+    const editIcon = document.getElementById("context_zen-edit-tab-icon");
+    const editMenu = zenEditPinnedPage.menupopup;
+    if (isEssential && isVisible) {
+      if (editIcon.parentElement !== editMenu) {
+        zenResetPinnedTab.before(editIcon);
+      }
+    } else if (editIcon.parentElement === editMenu) {
+      document.getElementById("context_zen-edit-tab-title").after(editIcon);
+    }
     document.getElementById("context_zen-edit-tab-title").hidden =
       isEssential ||
       !Services.prefs.getBoolPref("zen.tabs.rename-tabs") ||
