@@ -244,7 +244,9 @@ gZenStartup.promiseInitialized.then(async () => {
     await delay(400);
     gURLBar.view.close();
     gURLBar.blur();
-    Services.prefs.setBoolPref("nyro.toolbar.traffic", true);
+    check(Services.prefs.getBoolPref("nyro.toolbar.traffic"), "traffic meter enabled by default");
+    Services.prefs.setBoolPref("nyro.toolbar.traffic", false);
+    Services.prefs.clearUserPref("nyro.toolbar.traffic");
     report.initialTraffic = document.getElementById("nyro-traffic").firstElementChild.value;
     check(/^↓ 0,0\s+↑ 0,0$/.test(report.initialTraffic), "initial meter reading");
     const bounds = node => { const r = node.getBoundingClientRect(); return [r.left,r.right,r.top,r.width,r.height].map(Math.round); };
@@ -277,7 +279,16 @@ gZenStartup.promiseInitialized.then(async () => {
         !Services.prefs.prefHasUserValue("nyro.sidebar.push") &&
         !Services.prefs.prefHasUserValue("zen.view.compact.enable-at-startup"), "previous sidebar choice");
     } else {
-      check(report.startupBehavior === "fixed", "default fixed layout");
+      check(report.startupBehavior === "push" && document.documentElement.hasAttribute("nyro-push") &&
+        !Services.prefs.prefHasUserValue("nyro.sidebar.behavior"), "default push layout");
+      check(!Services.prefs.getBoolPref("zen.view.use-single-toolbar") &&
+        Services.prefs.getIntPref("zen.view.window.scheme") === 0 &&
+        Services.prefs.getIntPref("zen.theme.border-radius") === 16 &&
+        gNavToolbox.getAttribute("width") === "212px", "default window appearance");
+      const theme = gZenWorkspaces.getActiveWorkspace().theme;
+      check(theme.opacity === 0.4 && theme.texture === 1 && theme.textureType === "sand" &&
+        theme.gradientColors.length === 1 && theme.gradientColors[0].c.join() === "0,3,5",
+        "new workspace appearance");
     }
     report.layout = { first:dims() };
     if (document.documentElement.hasAttribute("zen-single-toolbar")) {
@@ -427,26 +438,26 @@ gZenStartup.promiseInitialized.then(async () => {
     const renderUpdate = (phase, data) => about.zenAboutDialog.renderUpdate({ phase, ...data });
     const updateButton = info.getElementById("nyro-check-update");
     const bar = info.getElementById("nyro-update-progress");
-    renderUpdate("downloading", { version: "0.1.10", loaded: 63379658, total: 158449143 });
+    renderUpdate("downloading", { version: "0.1.11", loaded: 63379658, total: 158449143 });
     await capture(about, "update-progress.png");
     check(bar.value === 63379658 && bar.max === 158449143 && bar.getBoundingClientRect().width > 250 &&
       info.getElementById("nyro-update-status").textContent.includes("63,4 / 158,4 MB · 40 %") &&
       updateButton.textContent === "Abbrechen" && content.scrollHeight <= content.clientHeight + 1,
       "visible update download progress");
-    renderUpdate("downloading", { version: "0.1.10", loaded: 400000, total: -1 });
+    renderUpdate("downloading", { version: "0.1.11", loaded: 400000, total: -1 });
     check(!bar.hasAttribute("value") && info.getElementById("nyro-update-status").textContent === "0,4 MB",
       "unknown update length");
-    renderUpdate("verifying", { version: "0.1.10" });
+    renderUpdate("verifying", { version: "0.1.11" });
     await delay(80);
     check(updateButton.hidden && info.getElementById("nyro-update-status").textContent.includes("Signatur"),
       "update signature check");
-    renderUpdate("ready", { version: "0.1.10" });
+    renderUpdate("ready", { version: "0.1.11" });
     await delay(90);
     check(bar.parentElement.hidden && updateButton.textContent === "Neu starten", "restart update action");
     renderUpdate("idle");
     await delay(90);
     check(info.documentElement.getAttribute("title") === "Über NYRO" &&
-      info.getElementById("zen-about-version-text").textContent.includes("0.1.10a") &&
+      info.getElementById("zen-about-version-text").textContent.includes("0.1.11a") &&
       info.getElementById("nyro-check-update").textContent.includes("Updates suchen") &&
       info.querySelector('#zen-about-community a[href="https://github.com/NYRO-LAB/NYRO"]')?.textContent === "NYRO" &&
       info.querySelector('#zen-about-community a[href="https://github.com/zen-browser/desktop"]')?.textContent === "Zen Browser" &&

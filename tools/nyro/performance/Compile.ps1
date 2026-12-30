@@ -39,6 +39,7 @@ $overrides = 'src/nyro/Windows.mjs','src/nyro/NYROUpdate.sys.mjs','src/zen/commo
              'src/nyro/Profiles.mjs','src/nyro/profiles.inc.xhtml','src/nyro/import.inc.xhtml',
              'src/nyro/SettingsBackup.mjs','src/nyro/SettingsTransfer.mjs',
              'src/zen/settings/zen-settings-window.css','src/zen/settings/jar.inc.mn',
+             'src/zen/common/sys/ZenCustomizableUI.sys.mjs',
              'src/nyro/newtab-start.inc.js','src/zen/spaces/ZenSpaceManager.mjs'
 $removedDocs = 'src/browser/components/newtab/README.md','src/browser/themes/shared/zen-icons/fluent/NOTE.md',
                'src/browser/themes/shared/zen-icons/sf/NOTE.md','src/external-patches/firefox/README.md',

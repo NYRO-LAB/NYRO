@@ -105,7 +105,7 @@
   value: true
 
 - name: nyro.toolbar.traffic
-  value: false
+  value: true
 
 - name: nyro.tabs.audioIndicator
   value: "wave"
@@ -114,7 +114,16 @@
   value: true
 
 - name: nyro.sidebar.behavior
-  value: "fixed"
+  value: "push"
+
+- name: zen.view.use-single-toolbar
+  value: false
+
+- name: zen.view.window.scheme
+  value: 0
+
+- name: zen.theme.border-radius
+  value: 16
 
 - name: extensions.unifiedExtensions.button.always_visible
   value: true

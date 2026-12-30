@@ -45,7 +45,7 @@ export const ZenCustomizableUI = new (class {
 
   #addSidebarButtons(window) {
     const kDefaultSidebarWidth =
-      AppConstants.platform === "macosx" ? "230px" : "186px";
+      AppConstants.platform === "macosx" ? "230px" : "212px";
     const toolbox = window.gNavToolbox;
 
     // Set a splitter to navigator-toolbox

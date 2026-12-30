@@ -3014,7 +3014,18 @@ class nsZenWorkspaces {
       uuid: gZenUIManager.generateUuidv4(),
       icon,
       name,
-      theme: nsZenThemePicker.getTheme([]),
+      theme: nsZenThemePicker.getTheme(
+        [{
+          c: [0, 3, 5],
+          isPrimary: true,
+          isCustom: false,
+          lightness: 50,
+          position: { x: 178, y: 179 },
+          algorithm: "",
+          type: "undefined",
+        }],
+        0.4, 1, "sand"
+      ),
       containerTabId,
     };
     return workspace;

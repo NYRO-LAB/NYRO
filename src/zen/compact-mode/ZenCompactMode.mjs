@@ -70,11 +70,13 @@ window.gZenCompactModeManager = {
       const enabled = prefs.getBoolPref("zen.view.compact.enable-at-startup", false);
       const single = prefs.getBoolPref("zen.view.use-single-toolbar", true);
       const hide = enabled && (single || prefs.getBoolPref("zen.view.compact.hide-tabbar", true));
-      if (!prefs.prefHasUserValue("nyro.sidebar.behavior")) {
+      const legacy = ["zen.view.compact.enable-at-startup", "zen.view.compact.hide-tabbar",
+        "nyro.sidebar.push"].some(name => prefs.prefHasUserValue(name));
+      if (legacy && !prefs.prefHasUserValue("nyro.sidebar.behavior")) {
         const auto = prefs.getBoolPref("nyro.sidebar.push", false) ? "push" : "overlay";
         prefs.setStringPref("nyro.sidebar.behavior", hide ? auto : "fixed");
       }
-      if (!enabled) {
+      if (legacy && !enabled) {
         prefs.setBoolPref("zen.view.compact.hide-toolbar", false);
       }
       prefs.setBoolPref("nyro.sidebar.migrated", true);
