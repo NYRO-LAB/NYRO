@@ -8,6 +8,25 @@
             <html:div id="nyro-profile-list" class="zen-settings-card"/>
             <html:p id="nyro-profile-status" class="zen-settings-note" role="status"/>
           </html:div>
+          <html:div id="nyro-transfer" class="zen-settings-group">
+            <html:h2 data-l10n-id="nyro-backup"/>
+            <html:div class="zen-settings-card">
+              <html:div class="zen-settings-row">
+                <html:span class="zen-settings-row-text">
+                  <html:span data-l10n-id="nyro-backup-local"/>
+                  <html:span class="zen-settings-row-description" data-l10n-id="nyro-backup-excludes"/>
+                </html:span>
+                <html:div class="zen-settings-actions">
+                  <html:button class="zen-settings-button nyro-inline-action" id="nyro-export-settings" data-l10n-id="nyro-backup-export"/>
+                  <html:button class="zen-settings-button nyro-inline-action" id="nyro-import-settings" data-l10n-id="nyro-start"/>
+                </html:div>
+              </html:div>
+            </html:div>
+            <html:div class="nyro-transfer-result">
+              <html:p id="nyro-backup-status" class="zen-settings-note" role="status"/>
+              <html:button class="zen-settings-button" id="nyro-backup-undo" hidden="hidden" data-l10n-id="nyro-backup-undo"/>
+            </html:div>
+          </html:div>
           <html:div class="zen-settings-group">
             <html:h2 data-l10n-id="nyro-import"/>
             <html:div class="zen-settings-card">

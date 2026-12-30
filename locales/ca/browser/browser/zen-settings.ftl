@@ -277,6 +277,8 @@ zen-settings-window-performance-header = Rendiment
 zen-settings-window-more-settings = Més configuracions…
 
 ## NYRO
+nyro-dislikes = Mostra els «No m’agrada» a YouTube
+nyro-dislikes-description = Estimació de Return YouTube Dislike. Envia l’ID de cada vídeo que obres a returnyoutubedislikeapi.com. No funciona en finestres privades.
 nyro-preview = Versió preliminar · Actualitzacions manuals
 nyro-import = Importar des de Zen
 nyro-preload = Precarregar pàgines
@@ -452,3 +454,24 @@ nyro-routes-target =
 nyro-routes-save = Desa
 nyro-routes-remove = Elimina
 nyro-routes-invalid = L'expressió regular no és vàlida.
+
+nyro-backup = Transfereix els paràmetres
+nyro-backup-local = Desa o carrega els paràmetres d’aquest perfil en un fitxer JSON local.
+nyro-backup-excludes = Sense galetes, contrasenyes, historial ni adreces d’interès.
+nyro-backup-export = Exporta
+nyro-backup-all = Selecciona tots els grups
+nyro-backup-home = Pàgines d’inici
+nyro-backup-width = Amplada de la barra lateral
+nyro-backup-review = Revisa els canvis. Importa només fitxers de confiança.
+nyro-backup-saved = S’han desat els paràmetres.
+nyro-backup-error = Ha fallat la transferència. Comprova el fitxer i la selecció.
+nyro-backup-skipped = Elements omesos ({ $count })
+nyro-backup-undo = Desfés
+nyro-backup-undone = S’ha desfet la importació.
+nyro-backup-optional = Selecciona individualment
+nyro-backup-delete = Pot esborrar dades desades en sortir.
+nyro-backup-on = Activat
+nyro-backup-off = Desactivat
+nyro-backup-import-title = Importa els paràmetres
+nyro-backup-export-title = Exporta els paràmetres
+nyro-backup-incomplete = No s’han pogut desfer alguns canvis. Revisa els paràmetres.

@@ -277,6 +277,8 @@ zen-settings-window-performance-header = Performance
 zen-settings-window-more-settings = More Settings…
 
 ## NYRO
+nyro-dislikes = Prikaži broj nesviđanja na YouTubeu
+nyro-dislikes-description = Procjena usluge Return YouTube Dislike. Šalje ID svakog otvorenog videa na returnyoutubedislikeapi.com. Ne radi u privatnim prozorima.
 nyro-preview = Probna verzija · Ručna ažuriranja
 nyro-import = Uvezi iz preglednika Zen
 nyro-preload = Unaprijed učitaj stranice
@@ -452,3 +454,24 @@ nyro-routes-target =
 nyro-routes-save = Sačuvaj
 nyro-routes-remove = Ukloni
 nyro-routes-invalid = Regularni izraz nije ispravan.
+
+nyro-backup = Prijenos postavki
+nyro-backup-local = Sačuvajte ili učitajte postavke profila kao lokalnu JSON datoteku.
+nyro-backup-excludes = Bez kolačića, lozinki, historije i zabilješki.
+nyro-backup-export = Izvezi
+nyro-backup-all = Odaberi sve grupe
+nyro-backup-home = Početne stranice
+nyro-backup-width = Širina bočne trake
+nyro-backup-review = Pregledajte promjene. Uvozite samo pouzdane datoteke.
+nyro-backup-saved = Postavke sačuvane.
+nyro-backup-error = Prijenos nije uspio. Provjerite datoteku i odabir.
+nyro-backup-skipped = Preskočene stavke ({ $count })
+nyro-backup-undo = Poništi
+nyro-backup-undone = Uvoz je poništen.
+nyro-backup-optional = Odaberi pojedinačno
+nyro-backup-delete = Može obrisati sačuvane podatke pri izlasku.
+nyro-backup-on = Uključeno
+nyro-backup-off = Isključeno
+nyro-backup-import-title = Uvezi postavke
+nyro-backup-export-title = Izvezi postavke
+nyro-backup-incomplete = Neke promjene nije bilo moguće poništiti. Provjerite postavke.

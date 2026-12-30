@@ -30,3 +30,21 @@
         <html:button class="zen-settings-button zen-settings-button-primary" id="nyro-start" disabled="disabled" data-l10n-id="nyro-start"/>
       </html:div>
     </html:dialog>
+    <html:dialog id="nyro-backup" class="zen-settings-dialog" aria-labelledby="nyro-backup-heading" aria-describedby="nyro-backup-hint">
+      <html:h1 id="nyro-backup-heading"/>
+      <html:p id="nyro-backup-hint" class="zen-settings-note"/>
+      <html:div id="nyro-backup-options">
+        <html:div class="nyro-transfer-heading">
+          <html:label><html:input type="checkbox" id="nyro-backup-all"/><html:span data-l10n-id="nyro-backup-all"/></html:label>
+          <html:output id="nyro-backup-count"/>
+        </html:div>
+        <html:div id="nyro-backup-extra" class="zen-settings-card"/>
+        <html:div id="nyro-backup-groups" class="zen-settings-card"/>
+      </html:div>
+      <html:p id="nyro-backup-skipped" class="zen-settings-note" hidden="hidden"/>
+      <html:p id="nyro-backup-error" class="zen-settings-note" role="alert" hidden="hidden"/>
+      <html:div class="zen-settings-actions">
+        <html:button id="nyro-backup-cancel" class="zen-settings-button" data-l10n-id="nyro-cancel" autofocus="autofocus"/>
+        <html:button id="nyro-backup-apply" class="zen-settings-button zen-settings-button-primary" disabled="disabled"/>
+      </html:div>
+    </html:dialog>

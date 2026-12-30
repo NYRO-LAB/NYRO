@@ -70,6 +70,40 @@ let JSWINDOWACTORS = {
     safeForUntrustedWebProcess: true,
     enablePreference: "zen.view.drag-window-from-content",
   },
+  NYRODislikes: {
+    parent: {
+      esModuleURI: "resource:///actors/NYRODislikesParent.sys.mjs",
+    },
+    child: {
+      esModuleURI: "resource:///actors/NYRODislikesChild.sys.mjs",
+      events: {
+        DOMContentLoaded: {},
+        pagehide: { capture: true, createActor: false },
+        pageshow: { capture: true },
+        visibilitychange: { capture: true },
+        // Dispatched by YouTube itself, so these events are untrusted.
+        "yt-navigate-start": {
+          capture: true,
+          createActor: false,
+          wantUntrusted: true,
+        },
+        "yt-navigate-finish": {
+          capture: true,
+          wantUntrusted: true,
+        },
+      },
+    },
+    matches: ["https://www.youtube.com/*"],
+    messageManagerGroups: ["browsers"],
+    remoteTypes: ["web"],
+    safeForUntrustedWebProcess: true,
+    enablePreference: "nyro.youtube.dislikes",
+    onPreferenceChanged(enabled) {
+      if (!enabled && Cu.isESModuleLoaded(this.parent.esModuleURI)) {
+        ChromeUtils.importESModule(this.parent.esModuleURI).clearDislikes();
+      }
+    },
+  },
 };
 
 if (!Services.appinfo.inSafeMode) {

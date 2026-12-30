@@ -277,6 +277,8 @@ zen-settings-window-performance-header = Performance
 zen-settings-window-more-settings = More Settings…
 
 ## NYRO
+nyro-dislikes = إظهار عدد عدم الإعجاب على YouTube
+nyro-dislikes-description = تقدير من Return YouTube Dislike. يرسل معرّف كل فيديو تفتحه إلى returnyoutubedislikeapi.com. لا يعمل في النوافذ الخاصة.
 nyro-preview = نسخة تجريبية · تحديثات يدوية
 nyro-import = استيراد من Zen
 nyro-preload = تحميل الصفحات مسبقاً
@@ -452,3 +454,24 @@ nyro-routes-target =
 nyro-routes-save = حفظ
 nyro-routes-remove = إزالة
 nyro-routes-invalid = التعبير النمطي غير صالح.
+
+nyro-backup = نقل الإعدادات
+nyro-backup-local = احفظ إعدادات هذا الملف الشخصي في ملف JSON محلي أو حمّلها منه.
+nyro-backup-excludes = لا يشمل ملفات تعريف الارتباط أو كلمات المرور أو السجل أو العلامات.
+nyro-backup-export = تصدير
+nyro-backup-all = تحديد كل المجموعات
+nyro-backup-home = الصفحات الرئيسية
+nyro-backup-width = عرض الشريط الجانبي
+nyro-backup-review = راجع التغييرات. استورد الملفات الموثوقة فقط.
+nyro-backup-saved = حُفظت الإعدادات.
+nyro-backup-error = تعذّر النقل. تحقّق من الملف واختياراتك.
+nyro-backup-skipped = العناصر المتخطاة ({ $count })
+nyro-backup-undo = تراجع
+nyro-backup-undone = تم التراجع عن الاستيراد.
+nyro-backup-optional = تحديد فردي
+nyro-backup-delete = قد يحذف البيانات المحفوظة عند الخروج.
+nyro-backup-on = مفعّل
+nyro-backup-off = معطّل
+nyro-backup-import-title = استيراد الإعدادات
+nyro-backup-export-title = تصدير الإعدادات
+nyro-backup-incomplete = تعذّر التراجع عن بعض التغييرات. راجع الإعدادات.

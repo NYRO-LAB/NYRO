@@ -277,6 +277,8 @@ zen-settings-window-performance-header = Performance
 zen-settings-window-more-settings = More Settings…
 
 ## NYRO
+nyro-dislikes = Nemtetszések megjelenítése a YouTube-on
+nyro-dislikes-description = A Return YouTube Dislike becslése. Minden megnyitott videó azonosítóját elküldi ide: returnyoutubedislikeapi.com. Privát ablakokban ki van kapcsolva.
 nyro-preview = Előzetes verzió · Kézi frissítések
 nyro-import = Importálás a Zenből
 nyro-preload = Oldalak előbetöltése
@@ -452,3 +454,24 @@ nyro-routes-target =
 nyro-routes-save = Mentés
 nyro-routes-remove = Eltávolítás
 nyro-routes-invalid = Érvénytelen reguláris kifejezés.
+
+nyro-backup = Beállítások átvitele
+nyro-backup-local = Mentse vagy töltse be a profil beállításait helyi JSON-fájlként.
+nyro-backup-excludes = Sütik, jelszavak, előzmények és könyvjelzők nélkül.
+nyro-backup-export = Exportálás
+nyro-backup-all = Összes csoport kijelölése
+nyro-backup-home = Kezdőlapok
+nyro-backup-width = Oldalsáv szélessége
+nyro-backup-review = Ellenőrizze a módosításokat. Csak megbízható fájlokat importáljon.
+nyro-backup-saved = Beállítások mentve.
+nyro-backup-error = Sikertelen átvitel. Ellenőrizze a fájlt és a kijelölést.
+nyro-backup-skipped = Kihagyott elemek ({ $count })
+nyro-backup-undo = Visszavonás
+nyro-backup-undone = Importálás visszavonva.
+nyro-backup-optional = Kiválasztás egyenként
+nyro-backup-delete = Kilépéskor törölheti a mentett adatokat.
+nyro-backup-on = Be
+nyro-backup-off = Ki
+nyro-backup-import-title = Beállítások importálása
+nyro-backup-export-title = Beállítások exportálása
+nyro-backup-incomplete = Egyes módosításokat nem sikerült visszavonni. Ellenőrizze a beállításokat.

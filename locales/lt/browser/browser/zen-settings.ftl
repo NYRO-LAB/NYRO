@@ -277,6 +277,8 @@ zen-settings-window-performance-header = Performance
 zen-settings-window-more-settings = More Settings…
 
 ## NYRO
+nyro-dislikes = Rodyti „Nepatinka“ skaičių „YouTube“
+nyro-dislikes-description = „Return YouTube Dislike“ įvertis. Kiekvieno atverto vaizdo įrašo ID siunčiamas į returnyoutubedislikeapi.com. Privačiuosiuose languose išjungta.
 nyro-preview = Bandomoji versija · Rankiniai naujinimai
 nyro-import = Importuoti iš „Zen“
 nyro-preload = Įkelti tinklalapius iš anksto
@@ -452,3 +454,24 @@ nyro-routes-target =
 nyro-routes-save = Įrašyti
 nyro-routes-remove = Pašalinti
 nyro-routes-invalid = Netinkamas reguliarusis reiškinys.
+
+nyro-backup = Nuostatų perkėlimas
+nyro-backup-local = Įrašykite arba įkelkite šio profilio nuostatas vietiniame JSON faile.
+nyro-backup-excludes = Be slapukų, slaptažodžių, žurnalo ir adresyno.
+nyro-backup-export = Eksportuoti
+nyro-backup-all = Pasirinkti visas grupes
+nyro-backup-home = Pradžios tinklalapiai
+nyro-backup-width = Šoninio skydelio plotis
+nyro-backup-review = Peržiūrėkite pakeitimus. Importuokite tik patikimus failus.
+nyro-backup-saved = Nuostatos įrašytos.
+nyro-backup-error = Perkelti nepavyko. Patikrinkite failą ir pasirinkimą.
+nyro-backup-skipped = Praleisti įrašai ({ $count })
+nyro-backup-undo = Atšaukti
+nyro-backup-undone = Importas atšauktas.
+nyro-backup-optional = Pasirinkti atskirai
+nyro-backup-delete = Užveriant gali būti pašalinti įrašyti duomenys.
+nyro-backup-on = Įjungta
+nyro-backup-off = Išjungta
+nyro-backup-import-title = Importuoti nuostatas
+nyro-backup-export-title = Eksportuoti nuostatas
+nyro-backup-incomplete = Kai kurių pakeitimų atšaukti nepavyko. Patikrinkite nuostatas.

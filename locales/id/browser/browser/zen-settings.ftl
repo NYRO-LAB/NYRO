@@ -277,6 +277,8 @@ zen-settings-window-performance-header = Performance
 zen-settings-window-more-settings = More Settings…
 
 ## NYRO
+nyro-dislikes = Tampilkan jumlah tidak suka di YouTube
+nyro-dislikes-description = Perkiraan dari Return YouTube Dislike. Mengirim ID setiap video yang Anda buka ke returnyoutubedislikeapi.com. Nonaktif di jendela pribadi.
 nyro-preview = Versi pratinjau · Pembaruan manual
 nyro-import = Impor dari Zen
 nyro-preload = Pramuat halaman
@@ -452,3 +454,24 @@ nyro-routes-target =
 nyro-routes-save = Simpan
 nyro-routes-remove = Hapus
 nyro-routes-invalid = Ekspresi reguler tidak valid.
+
+nyro-backup = Transfer pengaturan
+nyro-backup-local = Simpan atau muat pengaturan profil ini sebagai berkas JSON lokal.
+nyro-backup-excludes = Tanpa kuki, kata sandi, riwayat, dan markah.
+nyro-backup-export = Ekspor
+nyro-backup-all = Pilih semua grup
+nyro-backup-home = Beranda
+nyro-backup-width = Lebar bilah samping
+nyro-backup-review = Tinjau perubahan. Impor hanya berkas yang Anda percayai.
+nyro-backup-saved = Pengaturan disimpan.
+nyro-backup-error = Transfer gagal. Periksa berkas dan pilihan Anda.
+nyro-backup-skipped = Entri yang dilewati ({ $count })
+nyro-backup-undo = Urungkan
+nyro-backup-undone = Impor diurungkan.
+nyro-backup-optional = Pilih satu per satu
+nyro-backup-delete = Dapat menghapus data tersimpan saat keluar.
+nyro-backup-on = Aktif
+nyro-backup-off = Nonaktif
+nyro-backup-import-title = Impor pengaturan
+nyro-backup-export-title = Ekspor pengaturan
+nyro-backup-incomplete = Beberapa perubahan tidak dapat diurungkan. Periksa pengaturan.

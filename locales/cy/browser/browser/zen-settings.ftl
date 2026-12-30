@@ -277,6 +277,8 @@ zen-settings-window-performance-header = Performance
 zen-settings-window-more-settings = More Settings…
 
 ## NYRO
+nyro-dislikes = Dangos y nifer nad ydynt yn hoffi ar YouTube
+nyro-dislikes-description = Amcangyfrif gan Return YouTube Dislike. Mae’n anfon ID pob fideo a agorwch i returnyoutubedislikeapi.com. Nid yw’n gweithio mewn ffenestri preifat.
 nyro-preview = Rhagolwg · Diweddariadau â llaw
 nyro-import = Mewnforio o Zen
 nyro-preload = Rhaglwytho tudalennau
@@ -452,3 +454,24 @@ nyro-routes-target =
 nyro-routes-save = Cadw
 nyro-routes-remove = Tynnu
 nyro-routes-invalid = Mae’r mynegiad rheolaidd yn annilys.
+
+nyro-backup = Trosglwyddo gosodiadau
+nyro-backup-local = Cadw neu lwytho gosodiadau’r proffil hwn fel ffeil JSON leol.
+nyro-backup-excludes = Heb gwcis, cyfrineiriau, hanes na nodau tudalen.
+nyro-backup-export = Allforio
+nyro-backup-all = Dewis pob grŵp
+nyro-backup-home = Tudalennau cartref
+nyro-backup-width = Lled y bar ochr
+nyro-backup-review = Adolygwch y newidiadau. Mewnforiwch ffeiliau rydych chi’n ymddiried ynddynt yn unig.
+nyro-backup-saved = Gosodiadau wedi’u cadw.
+nyro-backup-error = Methodd y trosglwyddo. Gwiriwch y ffeil a’ch dewis.
+nyro-backup-skipped = Cofnodion wedi’u hepgor ({ $count })
+nyro-backup-undo = Dadwneud
+nyro-backup-undone = Mewnforio wedi’i ddadwneud.
+nyro-backup-optional = Dewis ar wahân
+nyro-backup-delete = Gall ddileu data wedi’i gadw wrth gau.
+nyro-backup-on = Ymlaen
+nyro-backup-off = I ffwrdd
+nyro-backup-import-title = Mewnforio gosodiadau
+nyro-backup-export-title = Allforio gosodiadau
+nyro-backup-incomplete = Doedd dim modd dadwneud rhai newidiadau. Gwiriwch eich gosodiadau.

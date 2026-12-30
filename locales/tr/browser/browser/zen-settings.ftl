@@ -277,6 +277,8 @@ zen-settings-window-performance-header = Performans
 zen-settings-window-more-settings = Daha fazla ayar…
 
 ## NYRO
+nyro-dislikes = YouTube’da beğenmeme sayısını göster
+nyro-dislikes-description = Return YouTube Dislike tahminidir. Açtığınız her videonun kimliğini returnyoutubedislikeapi.com adresine gönderir. Gizli pencerelerde kapalıdır.
 nyro-preview = Önizleme sürümü · Elle güncelleme
 nyro-import = Zen'den İçe Aktar
 nyro-preload = Sayfaları önceden yükle
@@ -452,3 +454,24 @@ nyro-routes-target =
 nyro-routes-save = Kaydet
 nyro-routes-remove = Kaldır
 nyro-routes-invalid = Düzenli ifade geçersizdir.
+
+nyro-backup = Ayarları aktar
+nyro-backup-local = Profil ayarlarını yerel bir JSON dosyasına kaydet veya dosyadan yükle.
+nyro-backup-excludes = Çerezler, parolalar, geçmiş ve yer imleri dahil edilmez.
+nyro-backup-export = Dışa aktar
+nyro-backup-all = Tüm grupları seç
+nyro-backup-home = Giriş sayfaları
+nyro-backup-width = Kenar çubuğu genişliği
+nyro-backup-review = Değişiklikleri gözden geçir. Yalnızca güvendiğin dosyaları içe aktar.
+nyro-backup-saved = Ayarlar kaydedildi.
+nyro-backup-error = Aktarım başarısız. Dosyayı ve seçimini kontrol et.
+nyro-backup-skipped = Atlanan öğeler ({ $count })
+nyro-backup-undo = Geri al
+nyro-backup-undone = İçe aktarma geri alındı.
+nyro-backup-optional = Ayrı ayrı seç
+nyro-backup-delete = Çıkışta kayıtlı verileri silebilir.
+nyro-backup-on = Açık
+nyro-backup-off = Kapalı
+nyro-backup-import-title = Ayarları içe aktar
+nyro-backup-export-title = Ayarları dışa aktar
+nyro-backup-incomplete = Bazı değişiklikler geri alınamadı. Ayarları kontrol et.

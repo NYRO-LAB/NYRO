@@ -277,6 +277,8 @@ zen-settings-window-performance-header = Performance
 zen-settings-window-more-settings = More Settings…
 
 ## NYRO
+nyro-dislikes = Vind-ik-niet-leuks tonen op YouTube
+nyro-dislikes-description = Schatting van Return YouTube Dislike. Stuurt de ID van elke video die je opent naar returnyoutubedislikeapi.com. Uit in privévensters.
 nyro-preview = Voorlopige versie · Handmatige updates
 nyro-import = Importeren vanuit Zen
 nyro-preload = Pagina’s vooraf laden
@@ -452,3 +454,24 @@ nyro-routes-target =
 nyro-routes-save = Opslaan
 nyro-routes-remove = Verwijderen
 nyro-routes-invalid = De reguliere uitdrukking is ongeldig.
+
+nyro-backup = Instellingen overzetten
+nyro-backup-local = Instellingen van dit profiel opslaan of laden als lokaal JSON-bestand.
+nyro-backup-excludes = Zonder cookies, wachtwoorden, geschiedenis en bladwijzers.
+nyro-backup-export = Exporteren
+nyro-backup-all = Alle groepen selecteren
+nyro-backup-home = Startpagina’s
+nyro-backup-width = Breedte van de zijbalk
+nyro-backup-review = Controleer de wijzigingen. Importeer alleen vertrouwde bestanden.
+nyro-backup-saved = Instellingen opgeslagen.
+nyro-backup-error = Overdracht mislukt. Controleer het bestand en je selectie.
+nyro-backup-skipped = Overgeslagen items ({ $count })
+nyro-backup-undo = Ongedaan maken
+nyro-backup-undone = Import ongedaan gemaakt.
+nyro-backup-optional = Afzonderlijk selecteren
+nyro-backup-delete = Kan bij afsluiten opgeslagen gegevens wissen.
+nyro-backup-on = Aan
+nyro-backup-off = Uit
+nyro-backup-import-title = Instellingen importeren
+nyro-backup-export-title = Instellingen exporteren
+nyro-backup-incomplete = Sommige wijzigingen konden niet ongedaan worden gemaakt. Controleer je instellingen.

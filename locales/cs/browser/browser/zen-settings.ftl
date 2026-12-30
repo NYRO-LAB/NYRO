@@ -277,6 +277,8 @@ zen-settings-window-performance-header = Performance
 zen-settings-window-more-settings = More Settings…
 
 ## NYRO
+nyro-dislikes = Zobrazovat počet „Nelíbí se“ na YouTube
+nyro-dislikes-description = Odhad služby Return YouTube Dislike. Odesílá ID každého otevřeného videa na returnyoutubedislikeapi.com. V anonymních oknech je vypnuto.
 nyro-preview = Předběžná verze · Ruční aktualizace
 nyro-import = Import z Zen
 nyro-preload = Načítat stránky předem
@@ -452,3 +454,24 @@ nyro-routes-target =
 nyro-routes-save = Uložit
 nyro-routes-remove = Odebrat
 nyro-routes-invalid = Regulární výraz je neplatný.
+
+nyro-backup = Přenos nastavení
+nyro-backup-local = Uložte nebo načtěte nastavení profilu v místním souboru JSON.
+nyro-backup-excludes = Bez cookies, hesel, historie a záložek.
+nyro-backup-export = Exportovat
+nyro-backup-all = Vybrat všechny skupiny
+nyro-backup-home = Domovské stránky
+nyro-backup-width = Šířka postranní lišty
+nyro-backup-review = Zkontrolujte změny. Importujte jen důvěryhodné soubory.
+nyro-backup-saved = Nastavení uloženo.
+nyro-backup-error = Přenos se nezdařil. Zkontrolujte soubor a výběr.
+nyro-backup-skipped = Přeskočené položky ({ $count })
+nyro-backup-undo = Zpět
+nyro-backup-undone = Import byl vrácen zpět.
+nyro-backup-optional = Vybrat samostatně
+nyro-backup-delete = Při ukončení může smazat uložená data.
+nyro-backup-on = Zapnuto
+nyro-backup-off = Vypnuto
+nyro-backup-import-title = Importovat nastavení
+nyro-backup-export-title = Exportovat nastavení
+nyro-backup-incomplete = Některé změny nebylo možné vrátit. Zkontrolujte nastavení.

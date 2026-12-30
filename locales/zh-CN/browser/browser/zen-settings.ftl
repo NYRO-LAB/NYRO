@@ -279,6 +279,8 @@ zen-settings-window-performance-header = 性能
 zen-settings-window-more-settings = 更多设置…
 
 ## NYRO
+nyro-dislikes = 在 YouTube 上显示点踩数
+nyro-dislikes-description = 由 Return YouTube Dislike 估算。会将您打开的每个视频的 ID 发送至 returnyoutubedislikeapi.com。隐私窗口中不启用。
 nyro-preview = 预览版 · 手动更新
 nyro-import = 从 Zen 导入
 nyro-preload = 预加载页面
@@ -454,3 +456,24 @@ nyro-routes-target =
 nyro-routes-save = 保存
 nyro-routes-remove = 移除
 nyro-routes-invalid = 正则表达式无效。
+
+nyro-backup = 迁移设置
+nyro-backup-local = 将此配置的设置保存为本地 JSON 文件，或从文件中加载。
+nyro-backup-excludes = 不包含 Cookie、密码、历史记录和书签。
+nyro-backup-export = 导出
+nyro-backup-all = 选择所有分组
+nyro-backup-home = 主页
+nyro-backup-width = 侧栏宽度
+nyro-backup-review = 请检查更改，仅导入可信的文件。
+nyro-backup-saved = 设置已保存。
+nyro-backup-error = 迁移失败，请检查文件和所选项目。
+nyro-backup-skipped = 已跳过的项目（{ $count }）
+nyro-backup-undo = 撤销
+nyro-backup-undone = 已撤销导入。
+nyro-backup-optional = 单独选择
+nyro-backup-delete = 退出时可能会删除已保存的数据。
+nyro-backup-on = 开
+nyro-backup-off = 关
+nyro-backup-import-title = 导入设置
+nyro-backup-export-title = 导出设置
+nyro-backup-incomplete = 部分更改无法撤销，请检查设置。

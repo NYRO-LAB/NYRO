@@ -277,6 +277,8 @@ zen-settings-window-performance-header = 성능
 zen-settings-window-more-settings = 더 많은 설정…
 
 ## NYRO
+nyro-dislikes = YouTube에서 싫어요 수 표시
+nyro-dislikes-description = Return YouTube Dislike의 추정치입니다. 여는 동영상마다 ID를 returnyoutubedislikeapi.com(으)로 보냅니다. 사생활 보호 창에서는 꺼집니다.
 nyro-preview = 미리 보기 버전 · 수동 업데이트
 nyro-import = Zen 에서 가져오기
 nyro-preload = 페이지 미리 로드
@@ -452,3 +454,24 @@ nyro-routes-target =
 nyro-routes-save = 저장
 nyro-routes-remove = 제거
 nyro-routes-invalid = 정규식이 유효하지 않습니다.
+
+nyro-backup = 설정 이전
+nyro-backup-local = 이 프로필의 설정을 로컬 JSON 파일로 저장하거나 불러옵니다.
+nyro-backup-excludes = 쿠키, 비밀번호, 방문 기록, 북마크는 제외됩니다.
+nyro-backup-export = 내보내기
+nyro-backup-all = 모든 그룹 선택
+nyro-backup-home = 홈페이지
+nyro-backup-width = 사이드바 너비
+nyro-backup-review = 변경 사항을 검토하세요. 신뢰할 수 있는 파일만 가져오세요.
+nyro-backup-saved = 설정을 저장했습니다.
+nyro-backup-error = 이전에 실패했습니다. 파일과 선택 항목을 확인하세요.
+nyro-backup-skipped = 건너뛴 항목 ({ $count })
+nyro-backup-undo = 실행 취소
+nyro-backup-undone = 가져오기를 취소했습니다.
+nyro-backup-optional = 개별 선택
+nyro-backup-delete = 종료 시 저장된 데이터가 삭제될 수 있습니다.
+nyro-backup-on = 켜짐
+nyro-backup-off = 꺼짐
+nyro-backup-import-title = 설정 가져오기
+nyro-backup-export-title = 설정 내보내기
+nyro-backup-incomplete = 일부 변경 사항을 되돌리지 못했습니다. 설정을 확인하세요.

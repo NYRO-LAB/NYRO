@@ -277,6 +277,8 @@ zen-settings-window-performance-header = Afköst
 zen-settings-window-more-settings = More Settings…
 
 ## NYRO
+nyro-dislikes = Sýna fjölda þeirra sem líkar ekki á YouTube
+nyro-dislikes-description = Áætlun frá Return YouTube Dislike. Sendir auðkenni hvers myndbands sem þú opnar til returnyoutubedislikeapi.com. Óvirkt í huliðsgluggum.
 nyro-preview = Forskoðunarútgáfa · Handvirkar uppfærslur
 nyro-import = Flytja inn úr Zen
 nyro-preload = Forhlaða síðum
@@ -452,3 +454,24 @@ nyro-routes-target =
 nyro-routes-save = Vista
 nyro-routes-remove = Fjarlægja
 nyro-routes-invalid = Reglulega segðin er ógild.
+
+nyro-backup = Flytja stillingar
+nyro-backup-local = Vistaðu eða lestu inn stillingar þessa notandasniðs sem staðbundna JSON-skrá.
+nyro-backup-excludes = Án vefkaka, lykilorða, ferils og bókamerkja.
+nyro-backup-export = Flytja út
+nyro-backup-all = Velja alla hópa
+nyro-backup-home = Upphafssíður
+nyro-backup-width = Breidd hliðarstiku
+nyro-backup-review = Farðu yfir breytingar. Flyttu aðeins inn skrár sem þú treystir.
+nyro-backup-saved = Stillingar vistaðar.
+nyro-backup-error = Flutningur mistókst. Athugaðu skrána og valið.
+nyro-backup-skipped = Atriði sem var sleppt ({ $count })
+nyro-backup-undo = Afturkalla
+nyro-backup-undone = Innflutningur afturkallaður.
+nyro-backup-optional = Velja hvert fyrir sig
+nyro-backup-delete = Getur eytt vistuðum gögnum þegar þú hættir.
+nyro-backup-on = Kveikt
+nyro-backup-off = Slökkt
+nyro-backup-import-title = Flytja inn stillingar
+nyro-backup-export-title = Flytja út stillingar
+nyro-backup-incomplete = Ekki tókst að afturkalla allar breytingar. Athugaðu stillingar.

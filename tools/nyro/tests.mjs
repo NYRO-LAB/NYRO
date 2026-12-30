@@ -5,8 +5,25 @@ import test from "node:test";
 import { runInNewContext } from "node:vm";
 import { layoutFrom, mergeSidebar, profileLabel, sidebarFrom, themeFrom } from "../../src/nyro/NYROImport.mjs";
 import { parseProfileIndex } from "../../src/nyro/Profiles.mjs";
+import {
+  applySettings, decodeSettings, encodeSettings, localPath, maxBackupBytes, planSettings,
+  preferenceCatalog, validHome,
+} from "../../src/nyro/SettingsBackup.mjs";
 import { readUpdateLines, updateProgress } from "../../src/nyro/NYROUpdate.sys.mjs";
 import { watchNewTabPreload } from "../../src/nyro/Windows.mjs";
+
+globalThis.JSWindowActorChild ??= class {};
+globalThis.JSWindowActorParent ??= class {};
+globalThis.ChromeUtils = { defineESModuleGetters: target => Object.assign(target, { setTimeout, clearTimeout }) };
+const { watchedVideo } = await import("../../src/nyro/NYRODislikes.sys.mjs");
+const { NYRODislikesChild, countSheet, formatCount } =
+  await import("../../src/nyro/NYRODislikesChild.sys.mjs");
+const { NYRODislikesParent, VoteStore, readCount } =
+  await import("../../src/nyro/NYRODislikesParent.sys.mjs");
+
+delete globalThis.ChromeUtils;
+delete globalThis.JSWindowActorParent;
+delete globalThis.JSWindowActorChild;
 
 test("Updater handles split progress messages, unknown totals and signed completion", async () => {
   const chunks = ["progre", "ss 15 -1\r", "\nprogress 70 100\r\nverify", "ing\nready", ""];
@@ -553,4 +570,372 @@ test("Sidebar easing matches the original Motion spring at every sample", () => 
   const css = source("src/nyro/browser.css").replace(/\s+/g, " ");
   assert.equal(css.match(/--nyro-slide: (\d+)ms;/)[1], String(duration));
   assert.equal(css.match(/--nyro-spring: ([^;]+);/)[1], easing);
+});
+
+const reply = (data, status = 200, headers = {}) => ({
+  ok: status === 200, status, headers: new Map(Object.entries(headers)), json: () => data,
+});
+
+test("Dislikes only look at watch pages and accept only complete estimates", () => {
+  const page = "https://www.youtube.com/watch?v=";
+  assert.equal(watchedVideo(page + "aB3-_xyz789&t=5"), "aB3-_xyz789");
+  for (const bad of [undefined, page, page + "short", page + "aB3-_xyz789x", "https://www.youtube.com/shorts/aB3-_xyz789",
+    "https://music.youtube.com/watch?v=aB3-_xyz789", "http://www.youtube.com/watch?v=aB3-_xyz789"]) {
+    assert.equal(watchedVideo(bad), null, String(bad));
+  }
+  const vote = { id: "a", dislikes: 0, likes: 3, viewCount: 9, deleted: false };
+  assert.equal(readCount(vote, "a"), 0);
+  assert.equal(readCount({ ...vote, likes: 0, viewCount: 0 }, "a"), null, "unknown video");
+  for (const bad of [null, { ...vote, id: "b" }, { ...vote, deleted: true }, { ...vote, dislikes: -1 }, { ...vote, dislikes: "7" }]) {
+    assert.equal(readCount(bad, "a"), null);
+  }
+});
+
+test("Dislike counts are rounded down and cannot leave the CSS string", () => {
+  assert.equal(formatCount(1999, "en"), "1.9K");
+  assert.equal(formatCount(7, "de"), "7");
+  assert.ok(formatCount(5, "not a language"));
+  const sheet = decodeURIComponent(countSheet('1"} * { display: none } \\'));
+  assert.equal(sheet.match(/\{/g).length, 2);
+  assert.doesNotMatch(sheet, /display/);
+  assert.ok(decodeURIComponent(countSheet("1.9K")).includes('content: "\\31 \\2e \\39 \\4b "'));
+});
+
+test("Dislike requests are shared, cached, limited and stop after a 429", async () => {
+  let now = 1_000_000;
+  let answer = url => reply({ id: url.slice(-1), dislikes: 5, likes: 1, viewCount: 1 });
+  const urls = [];
+  const store = new VoteStore(async url => { urls.push(url); return answer(url); }, () => now);
+  assert.deepEqual(await Promise.all([store.get("a"), store.get("a")]), [5, 5]);
+  assert.equal(await store.get("a"), 5);
+  assert.deepEqual(urls, ["https://returnyoutubedislikeapi.com/votes?videoId=a"]);
+  now += 11 * 60_000;
+  await store.get("a");
+  assert.equal(urls.length, 2, "expired");
+  answer = () => reply(null, 429, { "Retry-After": "120" });
+  assert.equal(await store.get("b"), null);
+  now += 119_000;
+  assert.equal(await store.get("c"), null);
+  assert.equal(urls.length, 3, "waits for Retry-After");
+  now += 2_000;
+  answer = () => { throw new Error("offline"); };
+  assert.equal(await store.get("c"), null);
+  answer = url => reply({ id: url.slice(-1), dislikes: 1 });
+  assert.equal(await store.get("c"), 1, "failures are not cached");
+  now += 61_000;
+  urls.length = 0;
+  for (let i = 0; i < 80; i++) await store.get("limit" + i);
+  assert.equal(urls.length, 60);
+});
+
+function dislikePage(href) {
+  const sheets = [];
+  const utils = { USER_SHEET: 1,
+    loadSheetUsingURIString: uri => sheets.push(uri),
+    removeSheetUsingURIString: uri => sheets.splice(sheets.indexOf(uri), 1) };
+  const document = { location: { href }, documentElement: { lang: "en" } };
+  const queries = [];
+  const child = new NYRODislikesChild();
+  Object.assign(child, { document, contentWindow: { windowUtils: utils, document },
+    sendQuery: (name, id) => new Promise(resolve => queries.push({ id, resolve })) });
+  const settle = () => new Promise(resolve => setImmediate(resolve));
+  return { child, document, queries, sheets, settle };
+}
+
+test("Quick video changes never show the previous count", async t => {
+  const services = globalThis.Services;
+  t.after(() => { globalThis.Services = services; });
+  let enabled = true;
+  globalThis.Services = { prefs: { getBoolPref: () => enabled } };
+  const page = "https://www.youtube.com/watch?v=";
+  const { child, document, queries, sheets, settle } = dislikePage(page + "aaaaaaaaaaa");
+  child.handleEvent({ type: "DOMContentLoaded" });
+  child.handleEvent({ type: "yt-navigate-finish" });
+  assert.equal(queries.length, 1, "one request per video");
+  child.handleEvent({ type: "yt-navigate-start" });
+  document.location.href = page + "bbbbbbbbbbb";
+  child.handleEvent({ type: "yt-navigate-finish" });
+  queries[1].resolve(20);
+  await settle();
+  queries[0].resolve(10);
+  await settle();
+  assert.deepEqual(sheets, [countSheet("20")]);
+  child.handleEvent({ type: "yt-navigate-start" });
+  assert.deepEqual(sheets, [], "removed on navigation");
+  document.location.href = "https://www.youtube.com/";
+  child.handleEvent({ type: "yt-navigate-finish" });
+  enabled = false;
+  document.location.href = page + "ccccccccccc";
+  child.handleEvent({ type: "yt-navigate-finish" });
+  assert.equal(queries.length, 2, "home page and disabled setting");
+});
+
+test("Only the current YouTube watch tab can ask for its own video", async t => {
+  const page = "https://www.youtube.com/watch?v=aaaaaaaaaaa";
+  const services = globalThis.Services;
+  t.after(() => { globalThis.Services = services; });
+  let enabled = true;
+  const sent = [];
+  globalThis.Services = { prefs: { getBoolPref: () => enabled, getStringPref: () => "" } };
+  t.mock.method(VoteStore.prototype, "get", id => { sent.push(id); return Promise.resolve(7); });
+  const actor = new NYRODislikesParent();
+  function reset() {
+    actor.manager = {
+      documentPrincipal: { originNoSuffix: "https://www.youtube.com" },
+      documentURI: { spec: page },
+    };
+    actor.browsingContext = {
+      usePrivateBrowsing: false, isActive: true, currentWindowGlobal: actor.manager,
+      currentURI: { spec: page + "&t=25" },
+    };
+    actor.browsingContext.top = actor.browsingContext;
+    return actor.browsingContext;
+  }
+  const ask = (data = "aaaaaaaaaaa", name = "NYRODislikes:Get") => actor.receiveMessage({ name, data });
+  reset();
+  for (const bad of [null, {}, "short", "aaaaaaaaaaa&x=1", "../aaaaaaaa", "bbbbbbbbbbb"]) {
+    assert.equal(ask(bad), null);
+  }
+  assert.equal(ask("aaaaaaaaaaa", "Other"), null);
+  for (const spec of ["https://www.youtube.com/", page + "&v=bbbbbbbbbbb", page.replace("watch", "embed"),
+    page.replace("aaaaaaaaaaa", "bbbbbbbbbbb"), page.replace("www.", "music.")]) {
+    reset().currentURI.spec = spec;
+    assert.equal(ask(), null);
+    reset().currentWindowGlobal.documentURI.spec = spec;
+    assert.equal(ask(), null);
+  }
+  for (const invalid of [{ usePrivateBrowsing: true }, { isActive: false }, { top: {} },
+    { currentWindowGlobal: {} }, { currentURI: null }]) {
+    Object.assign(reset(), invalid);
+    assert.equal(ask(), null);
+  }
+  reset().currentWindowGlobal.documentPrincipal.originNoSuffix = "https://www.youtube.com.evil.example";
+  assert.equal(ask(), null);
+  reset();
+  enabled = false;
+  assert.equal(ask(), null);
+  assert.deepEqual(sent, []);
+  enabled = true;
+  assert.equal(await ask(), 7);
+  assert.deepEqual(sent, ["aaaaaaaaaaa"]);
+});
+
+test("The UTC budget survives a restart and counts only requests, including failures", async () => {
+  let now = Date.UTC(2026, 11, 26, 23, 58);
+  const day = Math.floor(now / 86_400_000);
+  const key = "nyro.youtube.dislikes.quota";
+  const values = new Map([[key, day + ":9998"]]);
+  const prefs = {
+    getStringPref: (name, fallback) => values.get(name) ?? fallback,
+    setStringPref: (name, value) => values.set(name, value),
+  };
+  let calls = 0;
+  const open = () => new VoteStore(async url => {
+    calls++;
+    const id = new URL(url).searchParams.get("videoId");
+    if (id === "b") throw new Error("offline");
+    return reply({ id, dislikes: 2 });
+  }, () => now, prefs);
+  const store = open();
+  assert.deepEqual(await Promise.all(["a", "a", "b", "c"].map(id => store.get(id))), [2, 2, null, null]);
+  assert.equal(await store.get("a"), 2, "cache hits still work when exhausted");
+  store.clear();
+  assert.equal(await store.get("a"), null);
+  assert.deepEqual([...values], [[key, day + ":10000"]]);
+  const next = open();
+  assert.equal(await next.get("d"), null);
+  assert.equal(calls, 2);
+  now += 120_000;
+  assert.equal(await next.get("d"), 2);
+  assert.deepEqual([...values], [[key, (day + 1) + ":1"]]);
+});
+
+test("Only the most recent 64 estimates survive and the daily budget stops at 10,000", async () => {
+  let now = Date.UTC(2026, 11, 26);
+  let calls = 0;
+  const store = new VoteStore(async url => {
+    calls++;
+    return reply({ id: url.split("=")[1], dislikes: calls });
+  }, () => now);
+  for (let id = 0; id < 10_000; id++) {
+    assert.equal(await store.get(String(id)), id + 1);
+    now += 1_500;
+  }
+  assert.equal(await store.get("9936"), 9937);
+  assert.equal(await store.get("9935"), null, "evicted entry cannot be fetched again today");
+  assert.equal(await store.get("10000"), null);
+  assert.equal(calls, 10_000);
+});
+
+test("An HTTP-date Retry-After survives clearing the estimates", async () => {
+  let now = Date.UTC(2026, 11, 26, 12);
+  const retry = new Date(now + 90_000).toUTCString();
+  let calls = 0;
+  const store = new VoteStore(async () => ++calls === 1
+    ? reply(null, 429, { "Retry-After": retry })
+    : reply({ id: "a", dislikes: 8 }), () => now);
+  assert.equal(await store.get("a"), null);
+  store.clear();
+  now += 89_999;
+  assert.equal(await store.get("a"), null);
+  assert.equal(calls, 1);
+  now++;
+  assert.equal(await store.get("a"), 8);
+});
+
+test("Disabling cancels pending requests and a late reply cannot replace a new one", async () => {
+  const queued = [];
+  const store = new VoteStore((url, controller) =>
+    new Promise(resolve => queued.push({ controller, resolve })));
+  const old = store.get("a");
+  store.clear();
+  assert.ok(queued[0].controller.signal.aborted);
+  const fresh = store.get("a");
+  queued[0].resolve(reply({ id: "a", dislikes: 3 }));
+  assert.equal(await old, null);
+  assert.equal(store.get("a"), fresh);
+  queued[1].resolve(reply({ id: "a", dislikes: 7 }));
+  assert.equal(await fresh, 7);
+  assert.equal(await store.get("a"), 7);
+});
+
+test("The displayed count clears on disable, page hide and actor teardown", async t => {
+  const services = globalThis.Services;
+  t.after(() => { globalThis.Services = services; });
+  let enabled = true;
+  globalThis.Services = { prefs: { getBoolPref: () => enabled } };
+  const page = "https://www.youtube.com/watch?v=";
+  const { child, document, queries, sheets, settle } = dislikePage(page + "aaaaaaaaaaa");
+  const event = (type, persisted = false) => child.handleEvent({ type, persisted });
+  document.hidden = true;
+  event("DOMContentLoaded");
+  assert.equal(queries.length, 0);
+  document.hidden = false;
+  event("visibilitychange");
+  queries[0].resolve(20);
+  await settle();
+  assert.deepEqual(sheets, [countSheet("20")]);
+  event("pagehide", true);
+  assert.deepEqual(sheets, []);
+  event("pageshow", true);
+  queries[1].resolve(30);
+  await settle();
+  assert.deepEqual(sheets, [countSheet("30")]);
+  enabled = false;
+  child.didDestroy();
+  assert.deepEqual(sheets, []);
+});
+
+test("Outdated replies are ignored even after A to B to A or a silent URL change", async t => {
+  const services = globalThis.Services;
+  t.after(() => { globalThis.Services = services; });
+  let enabled = true;
+  globalThis.Services = { prefs: { getBoolPref: () => enabled } };
+  const page = "https://www.youtube.com/watch?v=";
+  const { child, document, queries, sheets, settle } = dislikePage(page + "aaaaaaaaaaa");
+  const visit = id => {
+    child.handleEvent({ type: "yt-navigate-start" });
+    document.location.href = page + id;
+    child.handleEvent({ type: "yt-navigate-finish" });
+  };
+  visit("aaaaaaaaaaa");
+  visit("bbbbbbbbbbb");
+  visit("aaaaaaaaaaa");
+  queries[2].resolve(42);
+  queries[0].resolve(123);
+  queries[1].resolve(21);
+  await settle();
+  assert.deepEqual(sheets, [countSheet("42")]);
+  visit("bbbbbbbbbbb");
+  document.location.href = page + "ccccccccccc";
+  queries[3].resolve(3);
+  await settle();
+  assert.deepEqual(sheets, []);
+  visit("aaaaaaaaaaa");
+  enabled = false;
+  queries[4].resolve(9);
+  await settle();
+  assert.deepEqual(sheets, []);
+  enabled = true;
+  visit("aaaaaaaaaaa");
+  child.didDestroy();
+  queries[5].resolve(55);
+  await settle();
+  assert.deepEqual(sheets, []);
+});
+
+test("Only portable, editable preferences enter a NYRO backup", () => {
+  const values = new Map([
+    ["nyro.toolbar.traffic", false], ["nyro.sidebar.behavior", "push"],
+    ["nyro.youtube.dislikes.budget", "1234"], ["nyro.appearance.glass", true],
+    ["browser.download.dir", "private"], ["browser.startup.homepage", "https://example.org/"],
+    ["browser.uiCustomization.state", "private"], ["services.sync.username", "private"],
+    ["toolkit.telemetry.enabled", false], ["nyro.update.pending", "private"],
+  ]);
+  const prefs = {
+    PREF_INVALID: 0, PREF_STRING: 32, PREF_BOOL: 128,
+    getPrefType: id => !values.has(id) ? 0 : typeof values.get(id) === "boolean" ? 128 : 32,
+    prefHasUserValue: () => true,
+    prefIsLocked: id => id === "nyro.appearance.glass",
+    getStringPref: id => values.get(id), getBoolPref: id => values.get(id),
+  };
+  const catalog = preferenceCatalog(prefs);
+  const output = encodeSettings(planSettings(catalog).entries);
+  assert.deepEqual(Object.fromEntries(decodeSettings(output)), {
+    "nyro.toolbar.traffic": false, "nyro.sidebar.behavior": "push",
+  });
+  const input = decodeSettings(output);
+  input.set("nyro.toolbar.traffic", true);
+  input.set("nyro.appearance.glass", false);
+  input.set("__proto__", "test");
+  const plan = planSettings(catalog, input);
+  assert.equal(plan.skipped, 2);
+  assert.deepEqual(plan.entries.map(e => e.id), ["nyro.toolbar.traffic"]);
+  for (const invalid of ["false", null, 0, [], {}]) {
+    input.set("nyro.toolbar.traffic", invalid);
+    assert.throws(() => planSettings(catalog, input));
+  }
+});
+
+test("Settings files are bounded, versioned and reject unsafe locations", () => {
+  for (const text of ["", "null", "[]", "{}", "{", "x".repeat(maxBackupBytes + 1),
+    JSON.stringify({ format: "nyro-settings", version: 1, settings: [] }),
+    JSON.stringify({ format: "nyro-settings", version: 2, settings: { lang: "en" } })]) {
+    assert.throws(() => decodeSettings(text));
+  }
+  for (const bad of ["file:///C:/test", "javascript:void(0)", "https://user:pass@example.org",
+    "about:config", "https://example.org|chrome://browser/test", "https://example.org\n"]) {
+    assert.equal(validHome(bad), false, bad);
+  }
+  assert.ok(validHome("about:home|https://example.org/ü?q=1"));
+  for (const bad of ["\\\\host\\share", "C:\\..\\dir", "C:\\file:stream", "C:\\NUL", "C:\\dir."]) {
+    assert.equal(localPath(bad), false, bad);
+  }
+  assert.ok(localPath("D:\\Meine Dateien\\Übersicht"));
+});
+
+test("Failed imports roll back and undo protects later edits", async () => {
+  const state = [1, 2];
+  const entries = state.map((before, id) => ({
+    id, before, value: before + 1, check: Number.isInteger, read: () => state[id],
+    write: value => { state[id] = value; }, restore: () => { state[id] = before; },
+  }));
+  const fail = () => { throw new Error("write failed"); };
+  await assert.rejects(applySettings([entries[0], { ...entries[1], write: fail }]), /write failed/);
+  assert.deepEqual(state, [1, 2]);
+  await applySettings(entries);
+  assert.deepEqual(state, [2, 3]);
+  state[1] = 4;
+  await assert.rejects(applySettings(entries, true), /Settings changed/);
+  assert.deepEqual(state, [2, 4]);
+  state[1] = 3;
+  await applySettings(entries, true);
+  assert.deepEqual(state, [1, 2]);
+});
+
+test("A missing search provider is skipped without adding a provider", () => {
+  const id = "search.default";
+  const catalog = new Map([[id, { id, value: "local", check: v => typeof v === "string",
+    available: v => v === "local" }]]);
+  assert.deepEqual(planSettings(catalog, new Map([[id, "missing"]])), { entries: [], skipped: 1 });
 });

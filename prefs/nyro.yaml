@@ -80,6 +80,10 @@
 - name: nyro.media.trimPlayedVideo
   value: true
 
+# Sends the ID of each opened video to returnyoutubedislikeapi.com.
+- name: nyro.youtube.dislikes
+  value: false
+
 # Per-process limit for decoded images.
 - name: image.mem.surfacecache.max_size_kb
   value: 393216

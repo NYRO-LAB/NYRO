@@ -277,6 +277,8 @@ zen-settings-window-performance-header = Performance
 zen-settings-window-more-settings = More Settings…
 
 ## NYRO
+nyro-dislikes = הצגת מספר ה״לא אהבתי״ ב־YouTube
+nyro-dislikes-description = הערכה של Return YouTube Dislike. שולח את המזהה של כל סרטון שנפתח אל returnyoutubedislikeapi.com. כבוי בחלונות פרטיים.
 nyro-preview = גרסה מקדימה · עדכונים ידניים
 nyro-import = ייבוא מ־Zen
 nyro-preload = טעינת דפים מראש
@@ -452,3 +454,24 @@ nyro-routes-target =
 nyro-routes-save = שמירה
 nyro-routes-remove = הסרה
 nyro-routes-invalid = הביטוי הרגולרי אינו תקין.
+
+nyro-backup = העברת הגדרות
+nyro-backup-local = שמירה או טעינה של הגדרות הפרופיל בקובץ JSON מקומי.
+nyro-backup-excludes = ללא עוגיות, סיסמאות, היסטוריה וסימניות.
+nyro-backup-export = ייצוא
+nyro-backup-all = בחירת כל הקבוצות
+nyro-backup-home = דפי בית
+nyro-backup-width = רוחב סרגל הצד
+nyro-backup-review = יש לבדוק את השינויים ולייבא רק קבצים ממקור מהימן.
+nyro-backup-saved = ההגדרות נשמרו.
+nyro-backup-error = ההעברה נכשלה. יש לבדוק את הקובץ ואת הבחירה.
+nyro-backup-skipped = פריטים שדולגו ({ $count })
+nyro-backup-undo = ביטול הפעולה
+nyro-backup-undone = הייבוא בוטל.
+nyro-backup-optional = בחירה בנפרד
+nyro-backup-delete = נתונים שמורים עלולים להימחק ביציאה.
+nyro-backup-on = פעיל
+nyro-backup-off = כבוי
+nyro-backup-import-title = ייבוא הגדרות
+nyro-backup-export-title = ייצוא הגדרות
+nyro-backup-incomplete = לא ניתן היה לבטל חלק מהשינויים. יש לבדוק את ההגדרות.

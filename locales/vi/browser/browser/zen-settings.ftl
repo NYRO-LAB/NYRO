@@ -277,6 +277,8 @@ zen-settings-window-performance-header = Performance
 zen-settings-window-more-settings = More Settings…
 
 ## NYRO
+nyro-dislikes = Hiện số lượt không thích trên YouTube
+nyro-dislikes-description = Ước tính của Return YouTube Dislike. Gửi ID của mỗi video bạn mở đến returnyoutubedislikeapi.com. Tắt trong cửa sổ riêng tư.
 nyro-preview = Phiên bản xem trước · Cập nhật thủ công
 nyro-import = Nhập từ Zen
 nyro-preload = Tải trước trang
@@ -452,3 +454,24 @@ nyro-routes-target =
 nyro-routes-save = Lưu
 nyro-routes-remove = Xóa
 nyro-routes-invalid = Biểu thức chính quy không hợp lệ.
+
+nyro-backup = Chuyển cài đặt
+nyro-backup-local = Lưu hoặc tải cài đặt của hồ sơ này bằng tệp JSON cục bộ.
+nyro-backup-excludes = Không bao gồm cookie, mật khẩu, lịch sử và dấu trang.
+nyro-backup-export = Xuất
+nyro-backup-all = Chọn tất cả các nhóm
+nyro-backup-home = Trang chủ
+nyro-backup-width = Chiều rộng thanh bên
+nyro-backup-review = Xem lại các thay đổi. Chỉ nhập tệp bạn tin cậy.
+nyro-backup-saved = Đã lưu cài đặt.
+nyro-backup-error = Chuyển không thành công. Hãy kiểm tra tệp và lựa chọn của bạn.
+nyro-backup-skipped = Mục bị bỏ qua ({ $count })
+nyro-backup-undo = Hoàn tác
+nyro-backup-undone = Đã hoàn tác thao tác nhập.
+nyro-backup-optional = Chọn riêng từng mục
+nyro-backup-delete = Có thể xóa dữ liệu đã lưu khi thoát.
+nyro-backup-on = Bật
+nyro-backup-off = Tắt
+nyro-backup-import-title = Nhập cài đặt
+nyro-backup-export-title = Xuất cài đặt
+nyro-backup-incomplete = Không thể hoàn tác một số thay đổi. Hãy kiểm tra cài đặt.

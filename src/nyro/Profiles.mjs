@@ -64,6 +64,21 @@ export class Profiles {
 
   constructor(settings) {
     this.settings = settings;
+    for (const action of ["export-settings", "import-settings", "backup-undo"]) {
+      element(action).addEventListener("click", async event => {
+        if (!event.isTrusted) return;
+        try {
+          await this.transfer(action);
+        } catch {
+          if (!window.closed) translate(element("backup-status"), "backup-error");
+        }
+      });
+    }
+  }
+
+  async transfer(action, picker) {
+    const { transferSettings } = await import("./SettingsTransfer.mjs");
+    if (!window.closed) await transferSettings(action, picker);
   }
 
   onPaneShown(pane) {

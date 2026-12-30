@@ -277,6 +277,8 @@ zen-settings-window-performance-header = Performance
 zen-settings-window-more-settings = More Settings…
 
 ## NYRO
+nyro-dislikes = Näytä alapeukut YouTubessa
+nyro-dislikes-description = Return YouTube Dislike -palvelun arvio. Lähettää jokaisen avaamasi videon tunnisteen osoitteeseen returnyoutubedislikeapi.com. Ei käytössä yksityisissä ikkunoissa.
 nyro-preview = Esikatseluversio · Manuaaliset päivitykset
 nyro-import = Tuo Zenistä
 nyro-preload = Esilataa sivuja
@@ -452,3 +454,24 @@ nyro-routes-target =
 nyro-routes-save = Tallenna
 nyro-routes-remove = Poista
 nyro-routes-invalid = Säännöllinen lauseke on virheellinen.
+
+nyro-backup = Siirrä asetuksia
+nyro-backup-local = Tallenna tai lataa profiilin asetukset paikallisena JSON-tiedostona.
+nyro-backup-excludes = Ei sisällä evästeitä, salasanoja, historiaa tai kirjanmerkkejä.
+nyro-backup-export = Vie
+nyro-backup-all = Valitse kaikki ryhmät
+nyro-backup-home = Aloitussivut
+nyro-backup-width = Sivupalkin leveys
+nyro-backup-review = Tarkista muutokset. Tuo vain luotettavia tiedostoja.
+nyro-backup-saved = Asetukset tallennettu.
+nyro-backup-error = Siirto epäonnistui. Tarkista tiedosto ja valinnat.
+nyro-backup-skipped = Ohitetut kohteet ({ $count })
+nyro-backup-undo = Kumoa
+nyro-backup-undone = Tuonti kumottu.
+nyro-backup-optional = Valitse erikseen
+nyro-backup-delete = Voi poistaa tallennettuja tietoja suljettaessa.
+nyro-backup-on = Käytössä
+nyro-backup-off = Pois käytöstä
+nyro-backup-import-title = Tuo asetuksia
+nyro-backup-export-title = Vie asetuksia
+nyro-backup-incomplete = Kaikkia muutoksia ei voitu kumota. Tarkista asetukset.

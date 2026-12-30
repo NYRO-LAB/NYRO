@@ -277,6 +277,8 @@ zen-settings-window-performance-header = Performance
 zen-settings-window-more-settings = More Settings…
 
 ## NYRO
+nyro-dislikes = نمایش تعداد نپسندیدن‌ها در YouTube
+nyro-dislikes-description = برآورد Return YouTube Dislike. شناسهٔ هر ویدیویی را که باز می‌کنید به returnyoutubedislikeapi.com می‌فرستد. در پنجره‌های خصوصی خاموش است.
 nyro-preview = نسخهٔ پیش‌نمایش · به‌روزرسانی دستی
 nyro-import = وارد کردن از Zen
 nyro-preload = پیش‌بارگذاری صفحه‌ها
@@ -452,3 +454,24 @@ nyro-routes-target =
 nyro-routes-save = ذخیره
 nyro-routes-remove = حذف
 nyro-routes-invalid = الگوی منظم نامعتبر است.
+
+nyro-backup = انتقال تنظیمات
+nyro-backup-local = تنظیمات این نمایه را در پروندهٔ محلی JSON ذخیره یا از آن بارگیری کنید.
+nyro-backup-excludes = بدون کوکی‌ها، گذرواژه‌ها، تاریخچه و نشانک‌ها.
+nyro-backup-export = برون‌ریزی
+nyro-backup-all = انتخاب همهٔ گروه‌ها
+nyro-backup-home = صفحه‌های خانه
+nyro-backup-width = پهنای نوار کناری
+nyro-backup-review = تغییرات را بررسی کنید. فقط پرونده‌های قابل اعتماد را درون‌ریزی کنید.
+nyro-backup-saved = تنظیمات ذخیره شد.
+nyro-backup-error = انتقال انجام نشد. پرونده و انتخاب خود را بررسی کنید.
+nyro-backup-skipped = موارد ردشده ({ $count })
+nyro-backup-undo = واگردانی
+nyro-backup-undone = درون‌ریزی واگردانی شد.
+nyro-backup-optional = انتخاب جداگانه
+nyro-backup-delete = ممکن است هنگام خروج داده‌های ذخیره‌شده را پاک کند.
+nyro-backup-on = روشن
+nyro-backup-off = خاموش
+nyro-backup-import-title = درون‌ریزی تنظیمات
+nyro-backup-export-title = برون‌ریزی تنظیمات
+nyro-backup-incomplete = واگردانی برخی تغییرات ممکن نبود. تنظیمات را بررسی کنید.

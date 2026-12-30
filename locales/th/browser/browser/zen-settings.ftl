@@ -277,6 +277,8 @@ zen-settings-window-performance-header = Performance
 zen-settings-window-more-settings = More Settings…
 
 ## NYRO
+nyro-dislikes = แสดงจำนวนไม่ชอบบน YouTube
+nyro-dislikes-description = ค่าประมาณจาก Return YouTube Dislike ส่งรหัสของทุกวิดีโอที่คุณเปิดไปยัง returnyoutubedislikeapi.com ปิดอยู่ในหน้าต่างส่วนตัว
 nyro-preview = รุ่นทดลอง · อัปเดตด้วยตนเอง
 nyro-import = นำเข้าจาก Zen
 nyro-preload = โหลดหน้าเว็บล่วงหน้า
@@ -452,3 +454,24 @@ nyro-routes-target =
 nyro-routes-save = บันทึก
 nyro-routes-remove = เอาออก
 nyro-routes-invalid = นิพจน์ปกติไม่ถูกต้อง
+
+nyro-backup = โอนการตั้งค่า
+nyro-backup-local = บันทึกหรือโหลดการตั้งค่าของโปรไฟล์นี้ด้วยไฟล์ JSON ในเครื่อง
+nyro-backup-excludes = ไม่รวมคุกกี้ รหัสผ่าน ประวัติ และที่คั่นหน้า
+nyro-backup-export = ส่งออก
+nyro-backup-all = เลือกทุกกลุ่ม
+nyro-backup-home = หน้าแรก
+nyro-backup-width = ความกว้างของแถบด้านข้าง
+nyro-backup-review = ตรวจสอบการเปลี่ยนแปลง นำเข้าเฉพาะไฟล์ที่คุณเชื่อถือ
+nyro-backup-saved = บันทึกการตั้งค่าแล้ว
+nyro-backup-error = โอนไม่สำเร็จ โปรดตรวจสอบไฟล์และรายการที่เลือก
+nyro-backup-skipped = รายการที่ข้าม ({ $count })
+nyro-backup-undo = เลิกทำ
+nyro-backup-undone = เลิกทำการนำเข้าแล้ว
+nyro-backup-optional = เลือกทีละรายการ
+nyro-backup-delete = อาจลบข้อมูลที่บันทึกไว้เมื่อออก
+nyro-backup-on = เปิด
+nyro-backup-off = ปิด
+nyro-backup-import-title = นำเข้าการตั้งค่า
+nyro-backup-export-title = ส่งออกการตั้งค่า
+nyro-backup-incomplete = เลิกทำการเปลี่ยนแปลงบางรายการไม่ได้ โปรดตรวจสอบการตั้งค่า

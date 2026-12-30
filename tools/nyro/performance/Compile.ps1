@@ -33,6 +33,12 @@ if(!$env:MOZ_SOURCE_CHANGESET){throw 'Missing source revision'}
 # Build.ps1 replaces these resources in the application archive.
 $overrides = 'src/nyro/Windows.mjs','src/nyro/NYROUpdate.sys.mjs','src/zen/common/modules/ZenStartup.mjs',
              'src/nyro/browser.css','src/zen/compact-mode/ZenCompactMode.mjs',
+             'src/nyro/settings.inc.xhtml','src/zen/common/sys/ZenActorsManager.sys.mjs',
+             'src/nyro/NYRODislikes.sys.mjs','src/nyro/NYRODislikesParent.sys.mjs',
+             'src/nyro/NYRODislikesChild.sys.mjs',
+             'src/nyro/Profiles.mjs','src/nyro/profiles.inc.xhtml','src/nyro/import.inc.xhtml',
+             'src/nyro/SettingsBackup.mjs','src/nyro/SettingsTransfer.mjs',
+             'src/zen/settings/zen-settings-window.css','src/zen/settings/jar.inc.mn',
              'src/nyro/newtab-start.inc.js','src/zen/spaces/ZenSpaceManager.mjs'
 $removedDocs = 'src/browser/components/newtab/README.md','src/browser/themes/shared/zen-icons/fluent/NOTE.md',
                'src/browser/themes/shared/zen-icons/sf/NOTE.md','src/external-patches/firefox/README.md',

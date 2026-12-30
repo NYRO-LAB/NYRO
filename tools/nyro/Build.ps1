@@ -239,6 +239,9 @@ try {
   Write-Entry ($base + "nyro/embedded.css") (Read-Source "src/nyro/embedded.css")
   Write-Entry "modules/zen/settings/ZenSettings.sys.mjs" (Read-Source "src/zen/settings/ZenSettings.sys.mjs")
   Write-Entry "modules/ZenActorsManager.sys.mjs" (Read-Source "src/zen/common/sys/ZenActorsManager.sys.mjs")
+  foreach ($module in 'NYRODislikes','NYRODislikesParent','NYRODislikesChild') {
+    Write-Entry "actors/$module.sys.mjs" (Read-Source "src/nyro/$module.sys.mjs")
+  }
   Write-Entry "modules/ZenSiteDataPanel.sys.mjs" (Read-Source "src/zen/urlbar/ZenSiteDataPanel.sys.mjs")
   Write-Entry "modules/ZenUBGlobalActions.sys.mjs" (Read-Source "src/zen/urlbar/ZenUBGlobalActions.sys.mjs")
   Write-Entry "modules/zen/littlewindow/ZenLittleWindow.sys.mjs" (Read-Source "src/zen/little-window/ZenLittleWindow.sys.mjs")
@@ -398,6 +401,9 @@ try {
   Write-Entry ($base + 'ZenStartup.mjs') $startup
   Write-Entry ($base + 'nyro/Windows.mjs') (Read-Source 'src/nyro/Windows.mjs')
   Write-Entry ($base + 'nyro/Profiles.mjs') $profiles
+  foreach ($name in 'SettingsBackup','SettingsTransfer') {
+    Write-Entry ($base + "nyro/$name.mjs") (Read-Source "src/nyro/$name.mjs")
+  }
   $library = $archive.GetEntry($base + 'zen-styles/zen-library.css')
   if ($library) { $library.Delete() }
   Write-Entry ($base + 'nyro/NYROImport.mjs') $module

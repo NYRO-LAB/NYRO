@@ -277,6 +277,8 @@ zen-settings-window-performance-header = Performance
 zen-settings-window-more-settings = More Settings…
 
 ## NYRO
+nyro-dislikes = YouTube で低評価数を表示
+nyro-dislikes-description = Return YouTube Dislike による推定値です。開いた動画の ID を returnyoutubedislikeapi.com に送信します。プライベートウィンドウでは動作しません。
 nyro-preview = プレビュー版 · 手動更新
 nyro-import = Zen からインポート
 nyro-preload = ページをプリロード
@@ -452,3 +454,24 @@ nyro-routes-target =
 nyro-routes-save = 保存
 nyro-routes-remove = 削除
 nyro-routes-invalid = 正規表現が無効です。
+
+nyro-backup = 設定の移行
+nyro-backup-local = このプロファイルの設定をローカルの JSON ファイルに保存したり、ファイルから読み込んだりできます。
+nyro-backup-excludes = Cookie、パスワード、履歴、ブックマークは含まれません。
+nyro-backup-export = エクスポート
+nyro-backup-all = すべてのグループを選択
+nyro-backup-home = ホームページ
+nyro-backup-width = サイドバーの幅
+nyro-backup-review = 変更内容を確認してください。信頼できるファイルのみインポートしてください。
+nyro-backup-saved = 設定を保存しました。
+nyro-backup-error = 移行に失敗しました。ファイルと選択内容を確認してください。
+nyro-backup-skipped = スキップした項目 ({ $count })
+nyro-backup-undo = 元に戻す
+nyro-backup-undone = インポートを取り消しました。
+nyro-backup-optional = 個別に選択
+nyro-backup-delete = 終了時に保存済みデータが削除される場合があります。
+nyro-backup-on = オン
+nyro-backup-off = オフ
+nyro-backup-import-title = 設定をインポート
+nyro-backup-export-title = 設定をエクスポート
+nyro-backup-incomplete = 一部の変更を元に戻せませんでした。設定を確認してください。

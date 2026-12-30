@@ -277,6 +277,8 @@ zen-settings-window-performance-header = Desempenho
 zen-settings-window-more-settings = Mais Configurações…
 
 ## NYRO
+nyro-dislikes = Mostrar o número de “Não gostei” no YouTube
+nyro-dislikes-description = Estimativa do Return YouTube Dislike. Envia o ID de cada vídeo aberto para returnyoutubedislikeapi.com. Desativado em janelas privativas.
 nyro-preview = Prévia · Atualizações manuais
 nyro-import = Importar do Zen
 nyro-preload = Pré-carregar páginas
@@ -452,3 +454,24 @@ nyro-routes-target =
 nyro-routes-save = Salvar
 nyro-routes-remove = Remover
 nyro-routes-invalid = A expressão regular é inválida.
+
+nyro-backup = Transferir configurações
+nyro-backup-local = Salve ou carregue as configurações deste perfil em um arquivo JSON local.
+nyro-backup-excludes = Sem cookies, senhas, histórico nem favoritos.
+nyro-backup-export = Exportar
+nyro-backup-all = Selecionar todos os grupos
+nyro-backup-home = Páginas iniciais
+nyro-backup-width = Largura da barra lateral
+nyro-backup-review = Revise as alterações. Importe apenas arquivos confiáveis.
+nyro-backup-saved = Configurações salvas.
+nyro-backup-error = Falha na transferência. Verifique o arquivo e a seleção.
+nyro-backup-skipped = Itens ignorados ({ $count })
+nyro-backup-undo = Desfazer
+nyro-backup-undone = Importação desfeita.
+nyro-backup-optional = Selecionar separadamente
+nyro-backup-delete = Pode apagar dados salvos ao sair.
+nyro-backup-on = Ativado
+nyro-backup-off = Desativado
+nyro-backup-import-title = Importar configurações
+nyro-backup-export-title = Exportar configurações
+nyro-backup-incomplete = Não foi possível desfazer algumas alterações. Verifique as configurações.

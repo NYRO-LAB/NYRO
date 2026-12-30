@@ -277,6 +277,8 @@ zen-settings-window-performance-header = Feidhmíocht
 zen-settings-window-more-settings = Tuilleadh Socruithe…
 
 ## NYRO
+nyro-dislikes = Taispeáin líon na ndaoine nár thaitin leo ar YouTube
+nyro-dislikes-description = Meastachán ó Return YouTube Dislike. Seolann sé ID gach físeáin a osclaíonn tú chuig returnyoutubedislikeapi.com. Múchta i bhfuinneoga príobháideacha.
 nyro-preview = Réamhamharc · Nuashonruithe de láimh
 nyro-import = Iompórtáil ó Zen
 nyro-preload = Réamhlódáil leathanaigh
@@ -452,3 +454,24 @@ nyro-routes-target =
 nyro-routes-save = Sábháil
 nyro-routes-remove = Bain
 nyro-routes-invalid = Tá an slonn ionadaíochta neamhbhailí.
+
+nyro-backup = Socruithe a aistriú
+nyro-backup-local = Sábháil nó lódáil socruithe na próifíle seo mar chomhad áitiúil JSON.
+nyro-backup-excludes = Gan fianáin, focail fhaire, stair ná leabharmharcanna.
+nyro-backup-export = Easpórtáil
+nyro-backup-all = Roghnaigh gach grúpa
+nyro-backup-home = Leathanaigh bhaile
+nyro-backup-width = Leithead an bharra taoibh
+nyro-backup-review = Seiceáil na hathruithe. Ná hiompórtáil ach comhaid a bhfuil muinín agat astu.
+nyro-backup-saved = Socruithe sábháilte.
+nyro-backup-error = Theip ar an aistriú. Seiceáil an comhad agus do rogha.
+nyro-backup-skipped = Iontrálacha scipeáilte ({ $count })
+nyro-backup-undo = Cealaigh
+nyro-backup-undone = Iompórtáil curtha ar ceal.
+nyro-backup-optional = Roghnaigh ina n-aonar
+nyro-backup-delete = D’fhéadfaí sonraí sábháilte a scriosadh nuair a scoireann tú.
+nyro-backup-on = Ann
+nyro-backup-off = As
+nyro-backup-import-title = Iompórtáil socruithe
+nyro-backup-export-title = Easpórtáil socruithe
+nyro-backup-incomplete = Níorbh fhéidir roinnt athruithe a chealú. Seiceáil na socruithe.

@@ -277,6 +277,8 @@ zen-settings-window-performance-header = Jõudlus
 zen-settings-window-more-settings = Lisaseadistused…
 
 ## NYRO
+nyro-dislikes = Näita YouTube’is mittemeeldimisi
+nyro-dislikes-description = Hinnang teenuselt Return YouTube Dislike. Saadab iga avatud video ID aadressile returnyoutubedislikeapi.com. Privaatsetes akendes välja lülitatud.
 nyro-preview = Eelversioon · Käsitsi uuendamine
 nyro-import = Impordi Zenist
 nyro-preload = Lehtede eellaadimine
@@ -452,3 +454,24 @@ nyro-routes-target =
 nyro-routes-save = Salvesta
 nyro-routes-remove = Eemalda
 nyro-routes-invalid = Regulaaravaldis on vigane.
+
+nyro-backup = Seadete ülekandmine
+nyro-backup-local = Salvesta või laadi profiili seaded kohaliku JSON-failina.
+nyro-backup-excludes = Küpsiseid, paroole, ajalugu ega järjehoidjaid ei kaasata.
+nyro-backup-export = Ekspordi
+nyro-backup-all = Vali kõik rühmad
+nyro-backup-home = Avalehed
+nyro-backup-width = Külgriba laius
+nyro-backup-review = Vaata muudatused üle. Impordi ainult usaldusväärseid faile.
+nyro-backup-saved = Seaded salvestati.
+nyro-backup-error = Ülekanne ebaõnnestus. Kontrolli faili ja valikut.
+nyro-backup-skipped = Vahele jäetud kirjed ({ $count })
+nyro-backup-undo = Võta tagasi
+nyro-backup-undone = Import võeti tagasi.
+nyro-backup-optional = Vali ükshaaval
+nyro-backup-delete = Võib sulgemisel salvestatud andmed kustutada.
+nyro-backup-on = Sees
+nyro-backup-off = Väljas
+nyro-backup-import-title = Impordi seaded
+nyro-backup-export-title = Ekspordi seaded
+nyro-backup-incomplete = Kõiki muudatusi ei saanud tagasi võtta. Kontrolli seadeid.

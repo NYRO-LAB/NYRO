@@ -277,6 +277,8 @@ zen-settings-window-performance-header = Performance
 zen-settings-window-more-settings = More Settings…
 
 ## NYRO
+nyro-dislikes = Εμφάνιση των «Δεν μου αρέσει» στο YouTube
+nyro-dislikes-description = Εκτίμηση από το Return YouTube Dislike. Στέλνει το αναγνωριστικό κάθε βίντεο που ανοίγετε στο returnyoutubedislikeapi.com. Δεν λειτουργεί σε ιδιωτικά παράθυρα.
 nyro-preview = Δοκιμαστική έκδοση · Χειροκίνητες ενημερώσεις
 nyro-import = Εισαγωγή από το Zen
 nyro-preload = Προφόρτωση σελίδων
@@ -452,3 +454,24 @@ nyro-routes-target =
 nyro-routes-save = Αποθήκευση
 nyro-routes-remove = Αφαίρεση
 nyro-routes-invalid = Η κανονική έκφραση είναι μη έγκυρη.
+
+nyro-backup = Μεταφορά ρυθμίσεων
+nyro-backup-local = Αποθηκεύστε ή φορτώστε τις ρυθμίσεις του προφίλ σε τοπικό αρχείο JSON.
+nyro-backup-excludes = Χωρίς cookies, κωδικούς, ιστορικό και σελιδοδείκτες.
+nyro-backup-export = Εξαγωγή
+nyro-backup-all = Επιλογή όλων των ομάδων
+nyro-backup-home = Αρχικές σελίδες
+nyro-backup-width = Πλάτος πλευρικής γραμμής
+nyro-backup-review = Ελέγξτε τις αλλαγές. Εισαγάγετε μόνο αξιόπιστα αρχεία.
+nyro-backup-saved = Οι ρυθμίσεις αποθηκεύτηκαν.
+nyro-backup-error = Αποτυχία μεταφοράς. Ελέγξτε το αρχείο και την επιλογή σας.
+nyro-backup-skipped = Καταχωρίσεις που παραλείφθηκαν ({ $count })
+nyro-backup-undo = Αναίρεση
+nyro-backup-undone = Η εισαγωγή αναιρέθηκε.
+nyro-backup-optional = Μεμονωμένη επιλογή
+nyro-backup-delete = Ενδέχεται να διαγραφούν αποθηκευμένα δεδομένα κατά την έξοδο.
+nyro-backup-on = Ενεργό
+nyro-backup-off = Ανενεργό
+nyro-backup-import-title = Εισαγωγή ρυθμίσεων
+nyro-backup-export-title = Εξαγωγή ρυθμίσεων
+nyro-backup-incomplete = Δεν αναιρέθηκαν όλες οι αλλαγές. Ελέγξτε τις ρυθμίσεις.

@@ -277,6 +277,8 @@ zen-settings-window-performance-header = Prestanda
 zen-settings-window-more-settings = Mer inställningar…
 
 ## NYRO
+nyro-dislikes = Visa antal ogillanden på YouTube
+nyro-dislikes-description = Uppskattning från Return YouTube Dislike. Skickar ID:t för varje video du öppnar till returnyoutubedislikeapi.com. Av i privata fönster.
 nyro-preview = Förhandsversion · Manuella uppdateringar
 nyro-import = Import från Zen
 nyro-preload = Förhandsladda sidor
@@ -452,3 +454,24 @@ nyro-routes-target =
 nyro-routes-save = Spara
 nyro-routes-remove = Ta bort
 nyro-routes-invalid = Det reguljära uttrycket är ogiltigt.
+
+nyro-backup = Överför inställningar
+nyro-backup-local = Spara eller läs in profilens inställningar som en lokal JSON-fil.
+nyro-backup-excludes = Utan kakor, lösenord, historik och bokmärken.
+nyro-backup-export = Exportera
+nyro-backup-all = Välj alla grupper
+nyro-backup-home = Startsidor
+nyro-backup-width = Sidopanelens bredd
+nyro-backup-review = Granska ändringarna. Importera bara filer som du litar på.
+nyro-backup-saved = Inställningarna har sparats.
+nyro-backup-error = Överföringen misslyckades. Kontrollera filen och ditt val.
+nyro-backup-skipped = Överhoppade poster ({ $count })
+nyro-backup-undo = Ångra
+nyro-backup-undone = Importen har ångrats.
+nyro-backup-optional = Välj separat
+nyro-backup-delete = Kan radera sparade data vid avslut.
+nyro-backup-on = På
+nyro-backup-off = Av
+nyro-backup-import-title = Importera inställningar
+nyro-backup-export-title = Exportera inställningar
+nyro-backup-incomplete = Vissa ändringar kunde inte ångras. Kontrollera inställningarna.

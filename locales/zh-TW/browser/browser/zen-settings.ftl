@@ -277,6 +277,8 @@ zen-settings-window-performance-header = 效能
 zen-settings-window-more-settings = 更多設定
 
 ## NYRO
+nyro-dislikes = 在 YouTube 上顯示不喜歡數
+nyro-dislikes-description = 由 Return YouTube Dislike 估算。會將您開啟的每部影片的 ID 傳送至 returnyoutubedislikeapi.com。隱私視窗中不啟用。
 nyro-preview = 預覽版 · 手動更新
 nyro-import = 從 Zen 匯入
 nyro-preload = 預載頁面
@@ -452,3 +454,24 @@ nyro-routes-target =
 nyro-routes-save = 儲存
 nyro-routes-remove = 移除
 nyro-routes-invalid = 正規表示式無效。
+
+nyro-backup = 移轉設定
+nyro-backup-local = 將此設定檔的設定存為本機 JSON 檔案，或從檔案載入。
+nyro-backup-excludes = 不含 Cookie、密碼、瀏覽紀錄與書籤。
+nyro-backup-export = 匯出
+nyro-backup-all = 選取所有群組
+nyro-backup-home = 首頁
+nyro-backup-width = 側邊欄寬度
+nyro-backup-review = 請檢查變更，僅匯入信任的檔案。
+nyro-backup-saved = 已儲存設定。
+nyro-backup-error = 移轉失敗，請檢查檔案與所選項目。
+nyro-backup-skipped = 已略過的項目（{ $count }）
+nyro-backup-undo = 復原
+nyro-backup-undone = 已復原匯入操作。
+nyro-backup-optional = 個別選取
+nyro-backup-delete = 結束時可能會刪除已儲存的資料。
+nyro-backup-on = 開啟
+nyro-backup-off = 關閉
+nyro-backup-import-title = 匯入設定
+nyro-backup-export-title = 匯出設定
+nyro-backup-incomplete = 無法復原部分變更，請檢查設定。

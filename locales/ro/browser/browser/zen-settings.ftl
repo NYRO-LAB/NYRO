@@ -277,6 +277,8 @@ zen-settings-window-performance-header = Performance
 zen-settings-window-more-settings = More Settings…
 
 ## NYRO
+nyro-dislikes = Afișează numărul de „Nu-mi place” pe YouTube
+nyro-dislikes-description = Estimare de la Return YouTube Dislike. Trimite ID-ul fiecărui videoclip deschis către returnyoutubedislikeapi.com. Dezactivat în ferestrele private.
 nyro-preview = Versiune preliminară · Actualizări manuale
 nyro-import = Importă din Zen
 nyro-preload = Preîncarcă paginile
@@ -452,3 +454,24 @@ nyro-routes-target =
 nyro-routes-save = Salvează
 nyro-routes-remove = Elimină
 nyro-routes-invalid = Expresia regulată nu este validă.
+
+nyro-backup = Transferă setările
+nyro-backup-local = Salvează sau încarcă setările acestui profil într-un fișier JSON local.
+nyro-backup-excludes = Fără cookie-uri, parole, istoric sau marcaje.
+nyro-backup-export = Exportă
+nyro-backup-all = Selectează toate grupurile
+nyro-backup-home = Pagini de start
+nyro-backup-width = Lățimea barei laterale
+nyro-backup-review = Verifică modificările. Importă numai fișiere de încredere.
+nyro-backup-saved = Setări salvate.
+nyro-backup-error = Transfer nereușit. Verifică fișierul și selecția.
+nyro-backup-skipped = Elemente omise ({ $count })
+nyro-backup-undo = Anulează
+nyro-backup-undone = Import anulat.
+nyro-backup-optional = Selectează individual
+nyro-backup-delete = Poate șterge date salvate la ieșire.
+nyro-backup-on = Activat
+nyro-backup-off = Dezactivat
+nyro-backup-import-title = Importă setările
+nyro-backup-export-title = Exportă setările
+nyro-backup-incomplete = Unele modificări nu au putut fi anulate. Verifică setările.

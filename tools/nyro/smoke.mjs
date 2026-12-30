@@ -131,6 +131,7 @@ gZenStartup.promiseInitialized.then(async () => {
       "browser.newtab.preload": true,
       "nyro.media.trimPlayedVideo": true,
       "nyro.memory.backgroundGC": true,
+      "nyro.youtube.dislikes": false,
       "browser.privacySegmentation.createdShortcut": true,
       "privacy.trackingprotection.enabled": true,
       "dom.security.https_first": true,
@@ -426,26 +427,26 @@ gZenStartup.promiseInitialized.then(async () => {
     const renderUpdate = (phase, data) => about.zenAboutDialog.renderUpdate({ phase, ...data });
     const updateButton = info.getElementById("nyro-check-update");
     const bar = info.getElementById("nyro-update-progress");
-    renderUpdate("downloading", { version: "0.1.9", loaded: 63379658, total: 158449143 });
+    renderUpdate("downloading", { version: "0.1.10", loaded: 63379658, total: 158449143 });
     await capture(about, "update-progress.png");
     check(bar.value === 63379658 && bar.max === 158449143 && bar.getBoundingClientRect().width > 250 &&
       info.getElementById("nyro-update-status").textContent.includes("63,4 / 158,4 MB · 40 %") &&
       updateButton.textContent === "Abbrechen" && content.scrollHeight <= content.clientHeight + 1,
       "visible update download progress");
-    renderUpdate("downloading", { version: "0.1.9", loaded: 400000, total: -1 });
+    renderUpdate("downloading", { version: "0.1.10", loaded: 400000, total: -1 });
     check(!bar.hasAttribute("value") && info.getElementById("nyro-update-status").textContent === "0,4 MB",
       "unknown update length");
-    renderUpdate("verifying", { version: "0.1.9" });
+    renderUpdate("verifying", { version: "0.1.10" });
     await delay(80);
     check(updateButton.hidden && info.getElementById("nyro-update-status").textContent.includes("Signatur"),
       "update signature check");
-    renderUpdate("ready", { version: "0.1.9" });
+    renderUpdate("ready", { version: "0.1.10" });
     await delay(90);
     check(bar.parentElement.hidden && updateButton.textContent === "Neu starten", "restart update action");
     renderUpdate("idle");
     await delay(90);
     check(info.documentElement.getAttribute("title") === "Über NYRO" &&
-      info.getElementById("zen-about-version-text").textContent.includes("0.1.9a") &&
+      info.getElementById("zen-about-version-text").textContent.includes("0.1.10a") &&
       info.getElementById("nyro-check-update").textContent.includes("Updates suchen") &&
       info.querySelector('#zen-about-community a[href="https://github.com/NYRO-LAB/NYRO"]')?.textContent === "NYRO" &&
       info.querySelector('#zen-about-community a[href="https://github.com/zen-browser/desktop"]')?.textContent === "Zen Browser" &&
@@ -527,6 +528,102 @@ gZenStartup.promiseInitialized.then(async () => {
       "manual selection reuses profile and drops stale messages");
     check(doc.querySelector("#nyro-profile-list strong")?.textContent === "NYRO", "default profile label");
     await capture(settings, "profiles.png");
+    {
+      const file = Services.dirsvc.get("ProfD", Ci.nsIFile).parent;
+      file.append("NYRO-test-settings.json");
+      const pick = async () => ({ file, replace: file.exists() });
+      const backup = id => doc.getElementById("nyro-backup" + (id ? "-" + id : ""));
+      const option = id => doc.querySelector('#nyro-backup input[data-setting="' + id + '"]');
+      const applyBackup = async () => {
+        const button = backup("apply");
+        check(!button.disabled && !!button.getBoundingClientRect().width, "backup action visible");
+        button.click();
+        await until(() => !backup().open || !backup("error").hidden);
+        if (backup().open) throw new Error("Settings transfer failed");
+        await delay(80);
+      };
+      const home = "browser.startup.homepage";
+      const dir = "download.directory";
+      const key = "nyro.appearance.raised";
+      const before = Services.prefs.getBoolPref(key);
+      const originalHome = Services.prefs.prefHasUserValue(home) ? Services.prefs.getStringPref(home) : null;
+      Services.prefs.setStringPref(home, "https://example.org/private-start");
+      await sources.transfer("export-settings", pick);
+      check(backup().open && !option(home).checked && !option(dir).checked, "private settings opt in");
+      backup("all").click();
+      check(backup("apply").disabled, "empty selection disabled");
+      backup("all").click();
+      check(!option(home).checked && !option(dir).checked, "bulk action excludes personal settings");
+      await capture(settings, "settings-export.png");
+      await applyBackup();
+      const exportData = await IOUtils.readJSON(file.path);
+      const values = exportData.settings;
+      report.backupKeys = Object.keys(values).length;
+      check(exportData.format === "nyro-settings" && values[key] === before && report.backupKeys > 80 &&
+        !Object.hasOwn(values, home) && !Object.hasOwn(values, dir) &&
+        !JSON.stringify(exportData).includes("private-start") &&
+        !Object.keys(values).some(id => /^(toolkit\.telemetry|services\.sync|nyro\.update|browser\.ml|browser\.download\.dir)/.test(id)),
+        "portable settings export");
+      await sources.transfer("export-settings", pick);
+      option(home).click();
+      option(dir).click();
+      await applyBackup();
+      const full = (await IOUtils.readJSON(file.path)).settings;
+      check(full[home] === "https://example.org/private-start" && !!full[dir], "optional settings exported");
+      const write = data => IOUtils.writeJSON(file.path, { ...exportData, settings: data });
+      await sources.transfer("import-settings", pick);
+      check(!backup().open && backup("status").getAttribute("data-l10n-id") === "nyro-nothing",
+        "unchanged full backup needs no writes");
+      const replacementHome = "https://example.org/recovered";
+      const chosenDir = PathUtils.parent(PathUtils.profileDir);
+      const oldFolderMode = Services.prefs.getIntPref("browser.download.folderList");
+      const edited = { [home]: replacementHome, [dir]: chosenDir };
+      if (full["zoom.default"]) edited["zoom.default"] = 1.2;
+      if (full["workspace.theme"]) {
+        edited["workspace.theme"] = { ...full["workspace.theme"], texture: 0.37 };
+      }
+      if (full["sidebar.width"]) edited["sidebar.width"] = 242;
+      await write(edited);
+      await sources.transfer("import-settings", pick);
+      option(home).click();
+      option(dir).click();
+      await applyBackup();
+      check(Services.prefs.getStringPref(home) === replacementHome &&
+        Services.prefs.getComplexValue("browser.download.dir", Ci.nsIFile).path === chosenDir,
+        "explicitly selected locations restored");
+      await sources.transfer("backup-undo");
+      check(Services.prefs.getStringPref(home) === full[home] &&
+        Services.prefs.getIntPref("browser.download.folderList") === oldFolderMode, "restore old locations");
+      report.backupServices = ["search.default", "zoom.default", "workspace.theme", "sidebar.width"]
+        .filter(id => Object.hasOwn(full, id));
+      await write({ [key]: !before, [home]: "https://example.org/other", [dir]: "desktop",
+        "toolkit.telemetry.enabled": true, "nyro.youtube.dislikes": true,
+        "privacy.sanitize.sanitizeOnShutdown": true });
+      await sources.transfer("import-settings", pick);
+      check(!backup("skipped").hidden && !option(home).checked && !option("nyro.youtube.dislikes").checked &&
+        !option("privacy.sanitize.sanitizeOnShutdown").checked, "protected options require separate choices");
+      backup("cancel").click();
+      await delay(80);
+      check(!backup().open && Services.prefs.getBoolPref(key) === before, "cancel keeps prefs");
+      await sources.transfer("import-settings", pick);
+      doc.querySelector('#nyro-backup [aria-controls="nyro-transfer-appearance"]').click();
+      await until(() => option(key));
+      check(option(key).checked, "preview changed appearance");
+      await capture(settings, "settings-import.png");
+      await applyBackup();
+      check(!backup("undo").hidden && Services.prefs.getBoolPref(key) !== before &&
+        Services.prefs.getStringPref(home) === full[home] && !Services.prefs.getBoolPref("nyro.youtube.dislikes") &&
+        !Services.prefs.getBoolPref("toolkit.telemetry.enabled"), "import honors selection and locked settings");
+      await sources.transfer("backup-undo");
+      check(backup("undo").hidden && Services.prefs.getBoolPref(key) === before, "undo settings import");
+      await write({ [key]: !before, [home]: "javascript:alert(1)" });
+      let invalid = false;
+      try { await sources.transfer("import-settings", pick); } catch { invalid = true; }
+      check(invalid && !backup().open && Services.prefs.getBoolPref(key) === before, "reject unsafe backup before writes");
+      if (originalHome === null) Services.prefs.clearUserPref(home);
+      else Services.prefs.setStringPref(home, originalHome);
+      await IOUtils.remove(file.path);
+    }
     const rows = [...doc.querySelectorAll(".nyro-profile")];
     check(rows.length === 3 && rows[0].hasAttribute("data-active") &&
       rows[0].querySelector(".nyro-profile-default") && !doc.getElementById("nyro-manage"), "single profile manager");
