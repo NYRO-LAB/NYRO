@@ -10,7 +10,8 @@ internal static class UpdateTests {
     private static string Release(string version, bool draft) {
         var name = Updater.Name(new Version(version));
         return "{\"tag_name\":\"v" + version + "a\",\"draft\":" + (draft ? "true" : "false") +
-               ",\"prerelease\":true,\"assets\":[{\"name\":\"" + name + "\"},{\"name\":\"" + name + ".sig\"}]}";
+               ",\"prerelease\":true,\"assets\":[{\"state\":\"uploaded\",\"name\":\"" + name +
+               "\"},{\"state\":\"uploaded\",\"name\":\"" + name + ".sig\"}]}";
     }
 
     public static void Main(string[] args) {
@@ -33,6 +34,19 @@ internal static class UpdateTests {
                    Release("0.1.11", true) + "," + Release("0.1.12", false).Replace(".sig", ".tmp") + "]";
         Check(Updater.Latest("[]") == null);
         Check(Updater.Latest(list) == new Version("0.1.10"));
+        var releases = new[] {
+            Release("0.1.11", false), Release("0.2.0", false), Release("0.1.12", false),
+            Release("0.1.10", false), Release("0.3.0", true), Release("1.0.0", false).Replace(".sig", ".tmp"),
+            Release("0.2.1", false).Replace("uploaded", "starter"), "null"
+        };
+        Check(Updater.Latest("[" + String.Join(",", releases) + "]") == new Version("0.2.0"));
+        Array.Reverse(releases);
+        Check(Updater.Latest("[" + String.Join(",", releases) + "]") == new Version("0.2.0"));
+        var future = "[" + Release("0.2.9", false) + "," + Release("0.10.0", false) + "," +
+                     Release("0.2.10", false) + "," + Release("0.9.9", false) + "]";
+        Check(Updater.Latest(future) == new Version("0.10.0"));
+        var jump = new Version(Updater.Current.Major + 1, 0, 0);
+        Check(Updater.Target(jump.ToString()) == jump);
         var name = Path.GetFileName(args[0]);
         Check(name == Updater.Name(Updater.Current));
         var sig = File.ReadAllBytes(args[0] + ".sig");

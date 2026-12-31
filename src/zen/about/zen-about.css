@@ -235,6 +235,26 @@
   &:hover { text-decoration: underline; }
   &:disabled { color: inherit; cursor: default; }
 }
+#nyro-refresh-update {
+  appearance: none;
+  background: transparent;
+  color: var(--about-subtle);
+  border: 0;
+  border-radius: 6px;
+  padding: 5px;
+  margin: -4px;
+  cursor: pointer;
+  &::before {
+    content: "";
+    display: block;
+    width: 14px;
+    height: 14px;
+    background: currentColor;
+    mask: url("chrome://browser/skin/zen-icons/reload.svg") center / contain no-repeat;
+  }
+  &:hover { background: var(--about-surface); color: var(--about-accent); }
+  &:focus-visible { outline: 2px solid AccentColor; }
+}
 #zen-about-footer {
   padding-top: 16px;
   font-size: 12.5px;

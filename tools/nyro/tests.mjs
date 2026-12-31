@@ -9,7 +9,7 @@ import {
   applySettings, decodeSettings, encodeSettings, localPath, maxBackupBytes, planSettings,
   preferenceCatalog, validHome,
 } from "../../src/nyro/SettingsBackup.mjs";
-import { readUpdateLines, updateProgress } from "../../src/nyro/NYROUpdate.sys.mjs";
+import { kNYROVersion, readUpdateLines, updateProgress } from "../../src/nyro/NYROUpdate.sys.mjs";
 import { watchNewTabPreload } from "../../src/nyro/Windows.mjs";
 
 globalThis.JSWindowActorChild ??= class {};
@@ -37,24 +37,39 @@ test("Updater handles split progress messages, unknown totals and signed complet
   }
 });
 
-test("Startup checks once across windows, skips private windows and waits for download consent", async t => {
-  const { NYROUpdate } = await import("../../src/nyro/NYROUpdate.sys.mjs?startup-test");
+const nextMajor = Number.parseInt(kNYROVersion, 10) + 1;
+const futureVersion = (minor, patch = 0) => [nextMajor, minor, patch].join(".");
+
+function updateFixture(t, pending = "") {
   const requests = [];
   const notifications = [];
+  const removed = [];
+  const fixture = { requests, notifications, removed, pending, startup: 0, latest: futureVersion(12) + "a", signature: true };
   const win = {
     PrivateBrowsingUtils: { isWindowPrivate: target => !!target.private },
     gBrowser: { selectedBrowser: {} },
     PopupNotifications: { show: (...args) => notifications.push(args) },
   };
-  let startupChecks = 0;
+  const compare = new Intl.Collator("en", { numeric: true }).compare;
   const mock = {
     Services: {
       appinfo: { OS: "WINNT" },
-      dirsvc: { get: () => ({ parent: { parent: { append() {}, exists: () => true } } }) },
+      dirsvc: { get: () => ({
+        path: "LocalAppData", append(name) { this.path += "/" + name; },
+        exists() { return !(fixture.missingSignature && this.path.endsWith(".sig")); },
+        parent: { path: "stage", parent: { append() {}, exists: () => true } },
+      }) },
       wm: { getMostRecentWindow: () => win },
-      prefs: { getStringPref: () => "" },
-      vc: { compare: () => 1 },
+      prefs: {
+        getStringPref: () => fixture.pending,
+        setStringPref: (_, value) => { fixture.pending = value; },
+        clearUserPref: () => { fixture.pending = ""; },
+      },
+      vc: { compare },
+      env: { get: () => "1" },
+      uuid: { generateUUID: () => "b".repeat(32) },
     },
+    IOUtils: { async remove(path) { removed.push(path); } },
     Ci: { nsIWindowsRegKey: { ROOT_KEY_CURRENT_USER: 1 } },
     Localization: class {
       formatMessages() {
@@ -65,19 +80,23 @@ test("Startup checks once across windows, skips private windows and waits for do
       importESModule: path => path.endsWith("WindowsRegistry.sys.mjs") ? {
         WindowsRegistry: { readRegKey(root, key, name) {
           assert.deepEqual([root, key, name], [1, "Software\\NYRO\\Updates", "CheckOnStartup"]);
-          return startupChecks;
+          return fixture.startup;
         } },
       } : ({ Subprocess: { call(options) {
         requests.push(options.arguments);
         assert.equal(options.stderr, "pipe");
-        const output = ["0.1.12a\r\n", ""];
+        const checking = options.arguments[0] === "--check";
+        const ok = checking ? !!fixture.latest : fixture.signature;
+        const output = checking ? [fixture.latest, ""] :
+          ["progress 42 42\r\nverifying\r\n", ok ? "ready\r\n" : "", ""];
         const errors = ["diagnostic\r\n", ""];
         return {
           stdout: { readString: () => output.shift() },
           stderr: { readString: () => errors.shift() },
+          async kill() { fixture.cancelled = true; },
           wait() {
             assert.equal(errors.length, 0);
-            return { exitCode: 0 };
+            return { exitCode: ok ? 0 : 1 };
           },
         };
       } } }),
@@ -85,20 +104,108 @@ test("Startup checks once across windows, skips private windows and waits for do
   };
   Object.assign(globalThis, mock);
   t.after(() => { for (const key of Object.keys(mock)) delete globalThis[key]; });
+  return Object.assign(fixture, { win });
+}
+
+test("Startup checks once across windows, skips private windows and waits for download consent", async t => {
+  const { NYROUpdate } = await import("../../src/nyro/NYROUpdate.sys.mjs?startup-test");
+  const fixture = updateFixture(t);
+  const { win, requests, notifications } = fixture;
   await NYROUpdate.onStartup({ ...win, private: true });
   assert.equal(requests.length, 0);
   const { NYROUpdate: optedOut } = await import("../../src/nyro/NYROUpdate.sys.mjs?manual-only");
   await optedOut.onStartup(win);
   assert.equal(requests.length, 0);
-  startupChecks = 1;
+  fixture.startup = 1;
   await Promise.all([NYROUpdate.onStartup(win), NYROUpdate.onStartup(win)]);
   await NYROUpdate.onStartup(win);
   assert.deepEqual(requests, [["--check"]]);
   assert.equal(notifications.length, 1);
-  assert.match(notifications[0][2], /Update available · NYRO 0\.1\.12a/);
+  assert.equal(notifications[0][2], "Update available · NYRO " + fixture.latest);
   assert.equal(NYROUpdate.state.phase, "available");
   await optedOut.check();
   assert.deepEqual(requests, [["--check"], ["--check"]]);
+});
+
+test("A long-running client downloads only the latest full release after multiple updates", async t => {
+  const { NYROUpdate: client } = await import("../../src/nyro/NYROUpdate.sys.mjs?stale-offer");
+  const fixture = updateFixture(t);
+  let now = 0;
+  t.mock.method(Date, "now", () => now);
+  fixture.latest = futureVersion(2, 1) + "a";
+  await client.check();
+  assert.equal(client.state.version, futureVersion(2, 1));
+  now += 3600000;
+  fixture.latest = futureVersion(10) + "a";
+  await Promise.all([client.download(), client.download()]);
+  assert.deepEqual(fixture.requests, [["--check"], ["--check"], ["--stage", futureVersion(10), "b".repeat(32)]]);
+  assert.deepEqual(client.state, { phase: "ready", version: futureVersion(10) });
+});
+
+test("Staged updates can be superseded without losing a verified package on failure", async t => {
+  const { NYROUpdate: client } = await import("../../src/nyro/NYROUpdate.sys.mjs?superseded");
+  const saved = futureVersion(2, 1) + "/" + "a".repeat(32);
+  const fixture = updateFixture(t, saved);
+  fixture.startup = 1;
+  fixture.latest = futureVersion(3) + "a";
+  await client.onStartup(fixture.win);
+  assert.deepEqual(client.state, { phase: "available", version: futureVersion(3) });
+  assert.deepEqual(fixture.requests, [["--check"]]);
+  fixture.signature = false;
+  await client.download();
+  assert.equal(fixture.pending, saved);
+  assert.ok(!fixture.removed.some(path => path.includes(futureVersion(2, 1) + "a")));
+  fixture.latest = futureVersion(3, 2) + "a";
+  fixture.signature = true;
+  await client.check();
+  await client.download();
+  assert.deepEqual(client.state, { phase: "ready", version: futureVersion(3, 2) });
+  assert.equal(fixture.pending, futureVersion(3, 2) + "/" + "b".repeat(32));
+  assert.equal(fixture.removed.filter(path => path.includes(futureVersion(2, 1) + "a")).length, 2);
+});
+
+test("A ready update survives offline checks and manual-only mode permits refreshing it", async t => {
+  const { NYROUpdate: client } = await import("../../src/nyro/NYROUpdate.sys.mjs?manual-ready");
+  const fixture = updateFixture(t, futureVersion(2, 5) + "/" + "a".repeat(32));
+  await client.onStartup(fixture.win);
+  assert.deepEqual(fixture.requests, []);
+  for (const latest of ["", futureVersion(2, 5) + "a", futureVersion(2, 1) + "a"]) {
+    fixture.latest = latest;
+    await client.check();
+    assert.deepEqual(client.state, { phase: "ready", version: futureVersion(2, 5) });
+  }
+  fixture.latest = futureVersion(3, 4) + "a";
+  await client.check();
+  assert.deepEqual(client.state, { phase: "available", version: futureVersion(3, 4) });
+  assert.deepEqual(fixture.removed, []);
+  assert.ok(fixture.requests.every(args => args[0] === "--check"));
+});
+
+test("Cancelling a replacement keeps the last verified installer and its signature", async t => {
+  const { NYROUpdate: client } = await import("../../src/nyro/NYROUpdate.sys.mjs?cancel-update");
+  const saved = futureVersion(2, 1) + "/" + "a".repeat(32);
+  const fixture = updateFixture(t, saved);
+  await client.check();
+  const unsubscribe = client.subscribe(state => {
+    if (state.phase === "downloading" && state.loaded > 0) client.cancel();
+  });
+  await client.download();
+  unsubscribe();
+  assert.equal(fixture.cancelled, true);
+  assert.equal(fixture.pending, saved);
+  assert.equal(client.state.phase, "available");
+  assert.ok(!fixture.removed.some(path => path.includes(futureVersion(2, 1) + "a")));
+});
+
+test("An incomplete pending package cannot block a fresh direct update", async t => {
+  const { NYROUpdate: client } = await import("../../src/nyro/NYROUpdate.sys.mjs?missing-proof");
+  const fixture = updateFixture(t, futureVersion(2, 1) + "/" + "a".repeat(32));
+  fixture.missingSignature = true;
+  await client.onStartup(fixture.win);
+  assert.equal(client.state.phase, "idle");
+  assert.equal(fixture.pending, "");
+  await client.check();
+  assert.deepEqual(client.state, { phase: "available", version: futureVersion(12) });
 });
 
 const source = path => readFileSync(new URL("../../" + path, import.meta.url), "utf8");

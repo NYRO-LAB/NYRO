@@ -15,14 +15,14 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("NYRO Update")]
 [assembly: AssemblyProduct("NYRO")]
-[assembly: AssemblyVersion("0.1.12.0")]
-[assembly: AssemblyInformationalVersion("0.1.12a Preview")]
+[assembly: AssemblyVersion("0.2.0.0")]
+[assembly: AssemblyInformationalVersion("0.2.0a Preview")]
 
 internal static class Updater {
     const string Repo = "NYRO-LAB/NYRO";
     const string Endpoint = "https://api.github.com/repos/" + Repo + "/releases?per_page=30";
     const string Title = "NYRO Update";
-    internal static readonly Version Current = new Version("0.1.12");
+    internal static readonly Version Current = new Version("0.2.0");
     static readonly bool German = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "de";
     static string Local(string en, string de) { return German ? de : en; }
     internal static string Name(Version version) { return "NYRO-Setup-" + version + "a-win64.exe"; }
@@ -32,19 +32,23 @@ internal static class Updater {
         public bool draft { get; set; }
         public Asset[] assets { get; set; }
     }
-    public sealed class Asset { public string name { get; set; } }
+    public sealed class Asset {
+        public string name { get; set; }
+        public string state { get; set; }
+    }
 
     internal static Version Latest(string json) {
         Version best = null;
         var list = new JavaScriptSerializer().Deserialize<Release[]>(json);
         foreach (var release in list) {
-            if (release.draft || release.tag_name == null || release.assets == null) continue;
+            if (release == null || release.draft || release.tag_name == null || release.assets == null) continue;
             var tag = Regex.Match(release.tag_name, @"\Av(\d{1,5}\.\d{1,5}\.\d{1,5})a\z");
             Version version;
             if (!tag.Success || !Version.TryParse(tag.Groups[1].Value, out version)
                 || version.ToString() != tag.Groups[1].Value) continue;
             var files = new HashSet<string>();
-            foreach (var asset in release.assets) files.Add(asset.name);
+            foreach (var asset in release.assets)
+                if (asset != null && (asset.state == null || asset.state == "uploaded")) files.Add(asset.name);
             if (files.Contains(Name(version)) && files.Contains(Name(version) + ".sig")
                 && (best == null || version > best)) best = version;
         }

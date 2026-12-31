@@ -22,6 +22,12 @@ class NYROAboutDialog {
     document.getElementById("zen-about-firefox-version").textContent = this.#firefox;
     const update = document.getElementById("nyro-check-update");
     if (NYROUpdate.supported) {
+      const refresh = document.getElementById("nyro-refresh-update");
+      document.l10n.formatValue("zen-settings-window-update-check").then(label => {
+        refresh.title = label;
+        refresh.setAttribute("aria-label", label);
+      });
+      refresh.addEventListener("click", () => NYROUpdate.check());
       const unsubscribe = NYROUpdate.subscribe(state => this.renderUpdate(state));
       window.addEventListener("unload", unsubscribe, { once: true });
       update.addEventListener("click", () => {
@@ -83,6 +89,7 @@ class NYROAboutDialog {
         current: "zen-settings-window-update-check",
       }[phase];
       button.hidden = !action;
+      document.getElementById("nyro-refresh-update").hidden = phase !== "available" && phase !== "ready";
       if (action) document.l10n.setAttributes(button, action);
       bar.parentElement.hidden = !download && phase !== "checking" && phase !== "verifying";
       bar.removeAttribute("value");

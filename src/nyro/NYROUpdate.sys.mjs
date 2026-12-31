@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 const pendingPref = "nyro.update.pending";
-export const kNYROVersion = "0.1.12a";
+export const kNYROVersion = "0.2.0a";
 const release = /^(\d{1,5}\.\d{1,5}\.\d{1,5})a$/;
+const offerLifetimeMs = 60_000;
 
 function updater() {
   const file = Services.dirsvc.get("XREExeF", Ci.nsIFile).parent.parent;
@@ -17,12 +18,19 @@ function startupChecksEnabled() {
   ) === 1;
 }
 
-function stagedFile(version, token) {
+function stagedFile(version, token, suffix = "") {
   const local = Services.dirsvc.get("LocalAppData", Ci.nsIFile);
-  for (const part of ["NYRO", "Updates", token, "NYRO-Setup-" + version + "a-win64.exe"]) {
+  for (const part of ["NYRO", "Updates", token, "NYRO-Setup-" + version + "a-win64.exe" + suffix]) {
     local.append(part);
   }
   return local;
+}
+
+async function removeStage(version, token) {
+  const file = stagedFile(version, token);
+  for (const path of [file.path, file.path + ".sig", file.parent.path]) {
+    await IOUtils.remove(path, { ignoreAbsent: true }).catch(() => {});
+  }
 }
 
 export async function readUpdateLines(pipe, receive) {
@@ -52,7 +60,8 @@ export function updateProgress(line) {
 class UpdateController {
   #listeners = new Set();
   #job;
-  #token;
+  #staged;
+  #checkedAt = 0;
   #current = kNYROVersion.slice(0, -1);
   #initialized = false;
   #started = false;
@@ -73,7 +82,7 @@ class UpdateController {
     if (this.#started || win.closed || win.PrivateBrowsingUtils.isWindowPrivate(win) || !this.supported) return;
     this.#started = true;
     this.#initialize();
-    if (this.state.phase === "idle" && startupChecksEnabled()) {
+    if (["idle", "ready"].includes(this.state.phase) && startupChecksEnabled()) {
       await this.check();
       if (this.state.phase === "failed") this.#set("idle");
     }
@@ -102,11 +111,12 @@ class UpdateController {
   #restore() {
     const saved = Services.prefs.getStringPref(pendingPref, "");
     if (!saved) return;
-    const [version, token] = saved.split("/");
+    const [version, token, extra] = saved.split("/");
     if (Services.env.get("NYRO_REGISTERED") === "1" &&
-        release.test(version + "a") && /^[a-f0-9]{32}$/.test(token) &&
-        Services.vc.compare(version, this.#current) > 0 && stagedFile(version, token).exists()) {
-      this.#token = token;
+        extra === undefined && release.test(version + "a") && /^[a-f0-9]{32}$/.test(token) &&
+        Services.vc.compare(version, this.#current) > 0 &&
+        stagedFile(version, token).exists() && stagedFile(version, token, ".sig").exists()) {
+      this.#staged = { version, token };
       this.#set("ready", { version });
     } else {
       Services.prefs.clearUserPref(pendingPref);
@@ -145,7 +155,8 @@ class UpdateController {
   }
 
   async check() {
-    if (!["idle", "failed", "current"].includes(this.state.phase)) return;
+    this.#initialize();
+    if (!["idle", "failed", "current", "available", "ready"].includes(this.state.phase)) return false;
     this.#started = true;
     this.#set("checking");
     try {
@@ -153,18 +164,28 @@ class UpdateController {
       await this.#run(["--check"], line => { tag = line; });
       const version = release.exec(tag)?.[1];
       if (!version) throw new Error("Missing release");
-      if (Services.vc.compare(version, this.#current) > 0) {
+      this.#checkedAt = Date.now();
+      if (this.#staged && Services.vc.compare(version, this.#staged.version) <= 0) {
+        this.#set("ready", { version: this.#staged.version });
+      } else if (Services.vc.compare(version, this.#current) > 0) {
         this.#set("available", { version });
       } else {
         this.#set("current");
       }
+      return true;
     } catch {
-      this.#set("failed");
+      if (this.#staged) this.#set("ready", { version: this.#staged.version });
+      else this.#set("failed");
+      return false;
     }
   }
 
   async download() {
     if (this.state.phase !== "available") return;
+    const age = Date.now() - this.#checkedAt;
+    if (age < 0 || age >= offerLifetimeMs) {
+      if (!await this.check() || this.state.phase !== "available") return;
+    }
     const { version } = this.state;
     const token = Services.uuid.generateUUID().toString().replace(/[{}-]/g, "");
     this.#set("downloading", { version, loaded: 0, total: -1 });
@@ -176,19 +197,18 @@ class UpdateController {
         else this.#set("downloading", { version, ...updateProgress(line) });
       });
       if (complete && ready) {
-        this.#token = token;
+        const previous = this.#staged;
         Services.prefs.setStringPref(pendingPref, version + "/" + token);
+        this.#staged = { version, token };
         this.#set("ready", { version });
+        if (previous) await removeStage(previous.version, previous.token).catch(() => {});
         return;
       }
       this.#set(complete ? "failed" : "available", { version });
     } catch {
       this.#set("failed", { version });
     }
-    const file = stagedFile(version, token);
-    for (const path of [file.path, file.path + ".sig", file.parent.path]) {
-      await IOUtils.remove(path, { ignoreAbsent: true }).catch(() => {});
-    }
+    await removeStage(version, token);
   }
 
   cancel() {
@@ -205,7 +225,7 @@ class UpdateController {
     if (cancel.data) return;
     const process = Cc["@mozilla.org/process/util;1"].createInstance(Ci.nsIProcess);
     process.init(updater());
-    const args = ["--apply", version, this.#token, String(Services.appinfo.processID)];
+    const args = ["--apply", version, this.#staged.token, String(Services.appinfo.processID)];
     let started = false;
     const granted = () => {
       started = true;
