@@ -1,0 +1,139 @@
+diff --git a/memory/build/mozjemalloc.cpp b/memory/build/mozjemalloc.cpp
+index 8319021354899764353929adb2e1f6d9ff128ce0..6d896a8bafb0cf17f001dc368dfa7c2026a40f49 100644
+--- a/memory/build/mozjemalloc.cpp
++++ b/memory/build/mozjemalloc.cpp
+@@ -996,6 +996,7 @@ bool arena_t::SplitAndAllocRun(arena_run_t* aRun, size_t aSize, bool aLarge,
+     chunk->mPageMap[run_ind].bits |= aSize;
+   }
+
++  mDirtyLowWater = std::min(mDirtyLowWater, mNumDirty);
+   if (chunk->mNumDirty == 0 && old_ndirty > 0 && !chunk->mIsPurging &&
+       mChunksDirty.ElementProbablyInList(chunk)) {
+     mChunksDirty.remove(chunk);
+@@ -1102,6 +1103,7 @@ void arena_t::RemoveChunk(arena_chunk_t* aChunk) {
+   MOZ_ASSERT(!aChunk->mIsPurging);
+
+   mNumDirty -= aChunk->mNumDirty;
++  mDirtyLowWater = std::min(mDirtyLowWater, mNumDirty);
+   mStats.committed -= aChunk->mNumDirty;
+
+   // Count the number of madvised/fresh pages and update the stats.
+@@ -1315,6 +1317,7 @@ size_t arena_t::ExtraCommitPages(size_t aReqPages, size_t aRemainingPages) {
+ #endif
+
+ ArenaPurgeResult arena_t::Purge(PurgeCondition aCond, PurgeStats& aStats,
++                                size_t& aColdPageLimit,
+                                 purge_keep_going_t aKeepGoing, void* aClosure)
+     MOZ_EXCLUDES(mLock) {
+   mLock.Lock();
+@@ -1331,6 +1334,26 @@ ArenaPurgeResult arena_t::Purge(PurgeCondition aCond, PurgeStats& aStats,
+     return ReachedThresholdOrBusy;
+   }
+
++  if (aCond == PurgeColdExcess) {
++    // Only trim slack that survived both windows. Keep a burst reserve and
++    // spread the work over idle tasks, even if the arena is still growing.
++    const size_t reserve = std::max<size_t>(mMaxDirty, 4_MiB / gPageSize);
++    if (aColdPageLimit == SIZE_MAX) {
++      size_t low = std::min(mPreviousLowWater, mDirtyLowWater);
++      size_t excess = low > reserve ? low - reserve : 0;
++      aColdPageLimit = std::min<size_t>(excess, 8_MiB / gPageSize);
++      mPreviousLowWater = mDirtyLowWater;
++      mDirtyLowWater = mNumDirty;
++    }
++    if (mDirtyLowWater <= reserve) {
++      aColdPageLimit = 0;
++    }
++    if (!aColdPageLimit) {
++      mLock.Unlock();
++      return NotDone;
++    }
++  }
++
+   arena_chunk_t* chunk = PurgeGetSpareChunk(aStats);
+   if (chunk) {
+     // Release the memory outside of the lock.
+@@ -1562,10 +1585,11 @@ ArenaPurgeResult arena_t::PurgeLoop(PurgeCondition aCond, const char* aCaller,
+   uint64_t reuseGraceNS = (uint64_t)aReuseGraceMS * 1000 * 1000;
+   uint64_t now;
+   ArenaPurgeResult pr;
++  size_t coldPageLimit = SIZE_MAX;
+   do {
+-    pr = Purge(aCond, purge_stats, aKeepGoing, aClosure);
++    pr = Purge(aCond, purge_stats, coldPageLimit, aKeepGoing, aClosure);
+     now = aReuseGraceMS ? GetTimestampNS() : 0;
+-  } while (pr == NotDone &&
++  } while (pr == NotDone && purge_stats.pages_dirty < coldPageLimit &&
+            (!aReuseGraceMS || (now - mLastPageReuseNS >= reuseGraceNS)) &&
+            (!aKeepGoing || aKeepGoing(aClosure)));
+
+@@ -1634,6 +1658,7 @@ bool arena_t::PurgeInfo::FindDirtyPages(bool aPurgedOnce) {
+
+   mChunk->mNumDirty -= mDirtyNPages;
+   mArena.mNumDirty -= mDirtyNPages;
++  mArena.mDirtyLowWater = std::min(mArena.mDirtyLowWater, mArena.mNumDirty);
+
+   // Mark the run as busy so that another thread freeing memory won't try to
+   // coalesce it.
+@@ -2795,6 +2820,8 @@ inline purge_action_t arena_t::ShouldStartPurge() {
+       return purge_action_t::None;
+     }
+     mIsPurgePending = true;
++    mDirtyLowWater = mNumDirty;
++    mPreviousLowWater = 0;
+     return purge_action_t::Queue;
+   }
+   return purge_action_t::None;
+@@ -4078,6 +4105,7 @@ inline void ArenaCollection::AddToOutstandingPurges(arena_t* aArena) {
+   // from another thread given we have our own lock.
+   MutexAutoLock lock(mPurgeListLock);
+   if (!mOutstandingPurges.ElementProbablyInList(aArena)) {
++    aArena->mLastColdCheckNS = GetTimestampNS();
+     mOutstandingPurges.pushBack(aArena);
+   }
+ }
+@@ -4105,16 +4133,27 @@ may_purge_now_result_t ArenaCollection::MayPurgeSteps(
+   uint64_t now = GetTimestampNS();
+   uint64_t reuseGraceNS = (uint64_t)aReuseGraceMS * 1000 * 1000;
+   arena_t* found = nullptr;
++  PurgeCondition cond = PurgeIfThreshold;
+   {
+     MutexAutoLock lock(mPurgeListLock);
+     if (mOutstandingPurges.isEmpty()) {
+       return may_purge_now_result_t::Done;
+     }
++    // A trickle of allocations can renew the reuse grace forever. Sample
++    // the low-water mark on the existing idle task.
++    const uint64_t coldInterval = std::max<uint64_t>(3'000'000'000, reuseGraceNS);
+     for (arena_t& arena : mOutstandingPurges) {
+-      if (now - arena.mLastPageReuseNS >= reuseGraceNS) {
++      const uint64_t last = arena.mLastPageReuseNS;
++      if (!reuseGraceNS || (now >= last && now - last >= reuseGraceNS)) {
+         found = &arena;
++        cond = PurgeIfThreshold;
+         break;
+       }
++      if (!found && now >= arena.mLastColdCheckNS &&
++          now - arena.mLastColdCheckNS >= coldInterval) {
++        found = &arena;
++        cond = PurgeColdExcess;
++      }
+     }
+
+     if (!found) {
+@@ -4127,11 +4166,13 @@ may_purge_now_result_t ArenaCollection::MayPurgeSteps(
+     // We need to avoid the invalid state where mIsPurgePending is set
+     // but the arena is not in the list or about to be added. So remove the
+     // arena from the list before calling Purge().
++    found->mLastColdCheckNS = now;
+     mOutstandingPurges.remove(found);
+   }
+
+-  ArenaPurgeResult pr = found->PurgeLoop(PurgeIfThreshold, __func__,
+-                                         aReuseGraceMS, aKeepGoing, aClosure);
++  ArenaPurgeResult pr = found->PurgeLoop(
++      cond, __func__, cond == PurgeColdExcess ? 0 : aReuseGraceMS, aKeepGoing,
++      aClosure);
+
+   if (pr == ArenaPurgeResult::NotDone) {
+     // If there's more work to do we re-insert the arena into the purge queue.

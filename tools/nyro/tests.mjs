@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 import assert from "node:assert/strict";
+import { getEventListeners } from "node:events";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
@@ -429,6 +430,107 @@ test("Only the unused new-tab reserve expires, and opening another tab resets th
   advance(30000);
   runIdle();
   assert.ok(browser.preloadedBrowser);
+});
+
+test("An unused Control shortcut releases its reserve after the key is up", () => {
+  const { win, browser, advance, runIdle, calls } = preloadWindow();
+  const key = (type, key, ctrlKey) =>
+    win.dispatchEvent(Object.assign(new Event(type), { key, ctrlKey }));
+  advance(30000);
+  runIdle();
+  for (let n = 0; n < 2; n++) {
+    key("keydown", "Control", true);
+    const spare = browser.preloadedBrowser;
+    assert.ok(spare);
+    key("keydown", "c", true);
+    key("keyup", "c", true);
+    key("keyup", "Control", true);
+    advance(5000);
+    runIdle();
+    assert.equal(browser.preloadedBrowser, spare);
+    key("keyup", "Control", false);
+    advance(2999);
+    runIdle();
+    assert.equal(browser.preloadedBrowser, spare);
+    advance(1);
+    assert.equal(browser.preloadedBrowser, spare);
+    runIdle();
+    assert.equal(browser.preloadedBrowser, null);
+  }
+  assert.deepEqual(calls, []);
+});
+
+test("A second shortcut or a pointer over New Tab keeps the same reserve warm", () => {
+  for (const pointer of [false, true]) {
+    const { win, browser, advance, runIdle } = preloadWindow();
+    const ctrl = down => win.dispatchEvent(Object.assign(new Event(down ? "keydown" : "keyup"),
+      { key: "Control", ctrlKey: down }));
+    advance(30000);
+    runIdle();
+    ctrl(true);
+    const spare = browser.preloadedBrowser;
+    assert.ok(spare);
+    ctrl(false);
+    advance(3000);
+    if (pointer) {
+      win.closest = () => ({});
+      win.dispatchEvent(new Event("pointerover"));
+    } else {
+      ctrl(true);
+    }
+    runIdle();
+    assert.equal(browser.preloadedBrowser, spare);
+    if (!pointer) ctrl(false);
+    advance(pointer ? 30000 : 3000);
+    runIdle();
+    assert.equal(browser.preloadedBrowser, null);
+    assert.equal(getEventListeners(win, "keydown").length, 1);
+    win.dispatchEvent(new Event("unload"));
+    for (const name of ["keydown", "keyup", "pointerover"]) {
+      assert.equal(getEventListeners(win, name).length, 0);
+    }
+  }
+});
+
+test("A missing keyup cannot retain an expired preloaded browser", () => {
+  const { win, browser, advance, runIdle } = preloadWindow();
+  advance(30000);
+  runIdle();
+  for (let i = 0; i < 3; i++) {
+    win.dispatchEvent(Object.assign(new Event("keydown"), { key: "Control" }));
+    assert.ok(browser.preloadedBrowser);
+    assert.equal(getEventListeners(win, "keyup").length, 1);
+    advance(30000);
+    runIdle();
+    assert.equal(browser.preloadedBrowser, null);
+    assert.equal(getEventListeners(win, "keyup").length, 0);
+  }
+  win.dispatchEvent(new Event("unload"));
+  assert.equal(getEventListeners(win, "keydown").length, 0);
+});
+
+test("Opening a tab cancels early release before or after Control is released", () => {
+  for (const releaseFirst of [true, false]) {
+    const { win, browser, advance, runIdle } = preloadWindow();
+    const key = type => win.dispatchEvent(Object.assign(new Event(type), { key: "Control" }));
+    advance(30000);
+    runIdle();
+    key("keydown");
+    const prepared = browser.preloadedBrowser;
+    if (releaseFirst) key("keyup");
+    browser.selectedBrowser = prepared;
+    const next = browser.preloadedBrowser = { ...prepared };
+    browser.tabContainer.linkedPanel = "panel";
+    browser.tabContainer.dispatchEvent(new Event("TabOpen"));
+    if (!releaseFirst) key("keyup");
+    advance(5000);
+    runIdle();
+    assert.equal(browser.selectedBrowser, prepared);
+    assert.equal(browser.preloadedBrowser, next);
+    advance(25000);
+    runIdle();
+    assert.equal(browser.preloadedBrowser, null);
+  }
 });
 
 test("Preload cleanup leaves attached, selected, replaced and disabled pages alone", () => {

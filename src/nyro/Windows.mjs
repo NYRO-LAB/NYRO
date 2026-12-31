@@ -16,34 +16,47 @@ export function watchNewTabPreload(win, loader) {
     intent?.abort();
     intent = null;
   }
-  function schedule(event) {
+  function schedule(event, delay = 30_000) {
     if (event && !event.target.linkedPanel) return;
     cancel();
     if (!enabled()) return;
     timer = win.setTimeout(() => {
       idle = win.requestIdleCallback(release);
-    }, 30_000);
+    }, delay);
+    return true;
   }
   function release() {
-    idle = undefined;
+    cancel();
     const spare = browser.preloadedBrowser;
     if (!enabled() || !spare?.isConnected || spare === browser.selectedBrowser ||
         spare.getAttribute("preloadedState") !== "preloaded" ||
         spare.currentURI?.spec !== "about:newtab" || browser.getTabForBrowser(spare)) return;
     loader.removePreloadedBrowser(win);
+    watchIntent();
+  }
+  function watchIntent() {
     intent = new win.AbortController();
     const options = { capture: true, passive: true, signal: intent.signal };
     win.addEventListener("pointerover", event => {
       if (event.target.closest?.('[command="cmd_newNavigatorTab"], #new-tab-button')) prepare();
     }, options);
     win.addEventListener("keydown", event => {
-      if (event.key === "Control" && !event.repeat && !event.altKey && !event.shiftKey) prepare();
+      if (event.key === "Control" && !event.repeat && !event.altKey && !event.shiftKey) prepare(true);
     }, options);
   }
-  function prepare() {
+  function prepare(keyboard = false) {
     if (!enabled() || win.document.hidden) return;
-    loader.maybeCreatePreloadedBrowser(win);
-    if (browser.preloadedBrowser) schedule();
+    if (!browser.preloadedBrowser) loader.maybeCreatePreloadedBrowser(win);
+    const spare = browser.preloadedBrowser;
+    if (!spare || !schedule()) return;
+    if (keyboard) {
+      // TabOpen cancels this listener when the shortcut actually opens a tab.
+      intent = new win.AbortController();
+      win.addEventListener("keyup", event => {
+        if (event.key !== "Control" || event.ctrlKey || browser.preloadedBrowser !== spare) return;
+        if (schedule(undefined, 3_000)) watchIntent();
+      }, { capture: true, passive: true, signal: intent.signal });
+    }
   }
 
   // Session restore can skip the tab-open event.

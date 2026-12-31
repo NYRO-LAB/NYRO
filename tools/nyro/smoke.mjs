@@ -652,7 +652,7 @@ gZenStartup.promiseInitialized.then(async () => {
     renderUpdate("idle");
     await delay(90);
     check(refresh.hidden && info.documentElement.getAttribute("title") === "Über NYRO" &&
-      info.getElementById("zen-about-version-text").textContent.includes("0.2.1a") &&
+      info.getElementById("zen-about-version-text").textContent.includes("0.2.2a") &&
       info.getElementById("nyro-check-update").textContent.includes("Updates suchen") &&
       info.querySelector('#zen-about-community a[href="https://github.com/NYRO-LAB/NYRO"]')?.textContent === "NYRO" &&
       info.querySelector('#zen-about-community a[href="https://github.com/zen-browser/desktop"]')?.textContent === "Zen Browser" &&

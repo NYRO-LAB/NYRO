@@ -1,0 +1,37 @@
+diff --git a/js/src/gc/BufferAllocator.cpp b/js/src/gc/BufferAllocator.cpp
+index 15e5d7b9e839d170c7ce1f0774d2f7bc8cc102f4..dfd1c0a6a4835ad9c9b18992431d0a6b97d4b191 100644
+--- a/js/src/gc/BufferAllocator.cpp
++++ b/js/src/gc/BufferAllocator.cpp
+@@ -2337,7 +2337,31 @@ bool BufferAllocator::useAvailableChunk(size_t minSizeClass,
+   auto& available = availableChunks.ref().availableSizeClasses(srcKind);
+   size_t sizeClass = available.FindNext(minSizeClass);
+   if (sizeClass > maxSizeClass) {
+-    return false;
++    if (maxSizeClass != MaxSmallAllocClass || sizeClass > MaxMediumAllocClass ||
++        nurseryOwned || totalChunkCount <= 4) {
++      return false;
++    }
++
++    // The chunk index records only its largest free region. Look for
++    // reusable small slots before reserving another 16 KiB region.
++    sizeClass = SIZE_MAX;
++    for (ChunkLists::ChunkListIter iter(availableChunks.ref(), available);
++         !iter.done(); iter.next()) {
++      size_t bin = iter.getSizeClass();
++      if (bin < MinMediumAllocClass || bin > MaxMediumAllocClass) {
++        continue;
++      }
++      BufferChunk* candidate = iter.get().getLast();
++      MOZ_ASSERT(candidate->kind() == srcKind);
++      if (candidate->freeLists.ref().hasAnySizeClass(minSizeClass,
++                                                     maxSizeClass)) {
++        sizeClass = bin;
++        break;
++      }
++    }
++    if (sizeClass == SIZE_MAX) {
++      return false;
++    }
+   }
+
+   BufferChunk* chunk = availableChunks.ref().popFirstChunk(srcKind, sizeClass);

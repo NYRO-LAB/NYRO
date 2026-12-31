@@ -1,0 +1,39 @@
+diff --git a/memory/build/Arena.h b/memory/build/Arena.h
+index 047dd38bf51090683b340d804936df4373bf9853..0dc4932c762c9858ac6a06e1356b273342170bac 100644
+--- a/memory/build/Arena.h
++++ b/memory/build/Arena.h
+@@ -233,7 +233,7 @@ static_assert(sizeof(arena_bin_t) == 48);
+ static_assert(sizeof(arena_bin_t) == 32);
+ #endif
+
+-enum PurgeCondition { PurgeIfThreshold, PurgeUnconditional };
++enum PurgeCondition { PurgeIfThreshold, PurgeUnconditional, PurgeColdExcess };
+
+ struct arena_t : public BaseAllocClass {
+ #if defined(MOZ_DIAGNOSTIC_ASSERT_ENABLED)
+@@ -331,6 +331,9 @@ struct arena_t : public BaseAllocClass {
+   // tracking this, we can institute a limit on how much dirty unused
+   // memory is mapped for each arena.
+   size_t mNumDirty MOZ_GUARDED_BY(mLock) = 0;
++  // Minimum dirty page counts in the current and previous sampling windows.
++  size_t mDirtyLowWater MOZ_GUARDED_BY(mLock) = 0;
++  size_t mPreviousLowWater MOZ_GUARDED_BY(mLock) = 0;
+
+   // Precalculated value for faster checks.
+   size_t mMaxDirty MOZ_GUARDED_BY(mLock);
+@@ -352,6 +355,8 @@ struct arena_t : public BaseAllocClass {
+   // Note that this must only be accessed while holding gArenas.mPurgeListLock
+   // (but not arena_t.mLock !) through gArenas.mOutstandingPurges.
+   mozilla::DoublyLinkedListElement<arena_t> mPurgeListElem;
++  // Accessed only under mPurgeListLock, like mPurgeListElem.
++  uint64_t mLastColdCheckNS = 0;
+
+   // A page reuse is when a dirty page is used for a new allocation, it has the
+   // CHUNK_MAP_DIRTY bit cleared and CHUNK_MAP_ALLOCATED set.
+@@ -555,5 +560,6 @@ struct arena_t : public BaseAllocClass {
+   // This must be called without the mLock held (it'll take the lock).
+   //
+   ArenaPurgeResult Purge(PurgeCondition aCond, mozilla::PurgeStats& aStats,
++                         size_t& aColdPageLimit,
+                          purge_keep_going_t aKeepGoing = nullptr,
+                          void* aClosure = nullptr) MOZ_EXCLUDES(mLock);

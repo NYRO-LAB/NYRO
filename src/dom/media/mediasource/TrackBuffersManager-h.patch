@@ -1,10 +1,10 @@
 diff --git a/dom/media/mediasource/TrackBuffersManager.h b/dom/media/mediasource/TrackBuffersManager.h
-index 55cad9ac1661779c8e2bbc4917fba4d1ed3b753b..3c642f001cf518c8a39201509a3b0662a3a4b640 100644
+index 55cad9ac1661779c8e2bbc4917fba4d1ed3b753b..bc2c2d6a420a4d66df41dfcdbb4fcf34057ebd32 100644
 --- a/dom/media/mediasource/TrackBuffersManager.h
 +++ b/dom/media/mediasource/TrackBuffersManager.h
-@@ -195,8 +195,11 @@
+@@ -195,8 +195,11 @@ class TrackBuffersManager final
    void Reopen();
- 
+
    // All following functions run on the taskqueue.
 -  RefPtr<AppendPromise> DoAppendData(already_AddRefed<MediaByteBuffer> aData,
 -                                     const SourceBufferAttributes& aAttributes);
@@ -16,3 +16,43 @@ index 55cad9ac1661779c8e2bbc4917fba4d1ed3b753b..3c642f001cf518c8a39201509a3b0662
    void ScheduleSegmentParserLoop() MOZ_REQUIRES(mTaskQueueCapability);
    void SegmentParserLoop() MOZ_REQUIRES(mTaskQueueCapability);
    void InitializationSegmentReceived() MOZ_REQUIRES(mTaskQueueCapability);
+@@ -391,6 +394,11 @@ class TrackBuffersManager final
+     media::TimeUnit mNextSampleTimecode;
+     // Approximation of the next sample's presentation timestamp.
+     media::TimeUnit mNextSampleTime;
++    // Smallest and largest presentation time minus decode time of the video
++    // frames inserted since the last reset. A frame whose difference is not a
++    // valid finite time is not counted.
++    Maybe<media::TimeUnit> mMinCompositionOffset;
++    Maybe<media::TimeUnit> mMaxCompositionOffset;
+
+     struct EvictionIndex {
+       EvictionIndex() { Reset(); }
+@@ -428,6 +436,8 @@ class TrackBuffersManager final
+       mNextGetSampleIndex.reset();
+       mBufferedRanges.Clear();
+       mSanitizedBufferedRanges.Clear();
++      mMinCompositionOffset.reset();
++      mMaxCompositionOffset.reset();
+     }
+
+     void AddSizeOfResources(MediaSourceDecoder::ResourceSizes* aSizes) const;
+@@ -445,6 +455,18 @@ class TrackBuffersManager final
+   void InsertFrames(TrackBuffer& aSamples,
+                     const media::TimeIntervals& aIntervals,
+                     TrackData& aTrackData) MOZ_REQUIRES(mTaskQueueCapability);
++  // Sets the end of each video frame at a link between a buffered frame and
++  // one of the aCount frames inserted at aStart to the start of the next frame
++  // in presentation order: it extends the frame, or cuts back an end that came
++  // from a later buffered frame. Adds the extended time to the buffered ranges.
++  void EndFramesAtNextPresentation(TrackData& aTrackData, uint32_t aStart,
++                                   uint32_t aCount)
++      MOZ_REQUIRES(mTaskQueueCapability);
++  // Updates the smallest and largest composition offset of the video track
++  // with the aCount frames inserted at aStart.
++  void RecordCompositionOffsets(TrackData& aTrackData, uint32_t aStart,
++                                uint32_t aCount)
++      MOZ_REQUIRES(mTaskQueueCapability);
+   void UpdateHighestTimestamp(TrackData& aTrackData,
+                               const media::TimeUnit& aHighestTime)
+       MOZ_REQUIRES(mTaskQueueCapability);

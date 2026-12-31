@@ -1,0 +1,131 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<meta charset="utf-8">
+<title>Fragmented MP4 with reordered video frames</title>
+<script src="/tests/SimpleTest/SimpleTest.js"></script>
+<script src="mediasource.js"></script>
+<body>
+<script>
+"use strict";
+
+// Mozilla bugs 1955763 and 2102050. Each two-second clip repeats red, green
+// and blue in display order. The deep clips have 16 B-frames per reference.
+const fps = 30;
+const frameCount = 2 * fps;
+const clips = [
+  "color_cycle_across_fragments.mp4",
+  "deep_reorder_two_frames_per_fragment.mp4",
+];
+const singleFrameFragments = "deep_reorder_across_fragments.mp4";
+
+add_setup(async function () {
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ...gMSETestPrefs,
+      ["media.mp4.frame-ends-across-fragments.enabled", true],
+    ],
+  });
+});
+
+function* segments(data) {
+  const view = new DataView(data);
+  const moof = 0x6d6f6f66; // ISO BMFF movie fragment box.
+  const headerSize = 8; // 32-bit box size followed by a four-character type.
+  let start = 0;
+  for (let pos = 0; pos < data.byteLength; ) {
+    const size = view.getUint32(pos);
+    if (size < headerSize || size > data.byteLength - pos) {
+      throw new Error("Invalid MP4 test box");
+    }
+    if (view.getUint32(pos + 4) == moof && start < pos) {
+      yield data.slice(start, pos);
+      start = pos;
+    }
+    pos += size;
+  }
+  yield data.slice(start);
+}
+
+async function checkPlayback(file, useMSE, startEarly = false) {
+  const video = document.createElement("video");
+  video.preload = "auto";
+  video.muted = true;
+  document.body.appendChild(video);
+  let url;
+  try {
+    const loaded = once(video, "loadeddata");
+    if (useMSE) {
+      const ms = new MediaSource();
+      url = URL.createObjectURL(ms);
+      video.src = url;
+      await once(ms, "sourceopen");
+      const sb = ms.addSourceBuffer('video/mp4; codecs="avc1.4D401E"');
+      const data = await fetchWithXHR(file);
+      let appended = 0;
+      for (const segment of segments(data)) {
+        await loadSegment(sb, segment);
+        appended++;
+        // The init segment, I-frame and forward P-frame arrive before
+        // any B-frame. Let decoding start without a wall-clock delay.
+        const initialSegments = 1 + 2;
+        if (startEarly && appended == initialSegments) {
+          await loaded;
+        }
+      }
+      ms.endOfStream();
+    } else {
+      video.src = file + "?direct";
+    }
+    await loaded;
+    const label = file + (useMSE ? " MSE" : " direct");
+    is(video.buffered.length, 1, label + " continuous timeline");
+    if (startEarly) {
+      const ended = once(video, "ended");
+      await video.play();
+      await ended;
+      const quality = video.getVideoPlaybackQuality();
+      is(quality.totalVideoFrames, frameCount, "All frames reached playback");
+      is(quality.droppedVideoFrames, 0, "No frames lost at the append boundary");
+      return;
+    }
+    const start = video.buffered.start(0);
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 1;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    for (let i = 0; i < frameCount; ++i) {
+      const seeked = once(video, "seeked");
+      video.currentTime = start + (i + 0.5) / fps;
+      await seeked;
+      ctx.drawImage(video, 0, 0, 1, 1);
+      const pixel = ctx.getImageData(0, 0, 1, 1).data;
+      // Check the dominant channel. Hardware YUV conversion can turn
+      // full-intensity green into 216 even for the correct frame.
+      const channel = i % 3;
+      const other = Math.max(pixel[(i + 1) % 3], pixel[(i + 2) % 3]);
+      const halfRange = 128;
+      ok(pixel[channel] > other + halfRange, label + " frame " + i);
+    }
+  } finally {
+    video.removeAttribute("src");
+    video.load();
+    video.remove();
+    if (url) {
+      URL.revokeObjectURL(url);
+    }
+  }
+}
+
+for (const file of clips) {
+  add_task(async function testAppends() {
+    await checkPlayback(file, true);
+  });
+  add_task(async function testDirectPlayback() {
+    await checkPlayback(file, false);
+  });
+}
+
+add_task(async function testAppendDuringDecode() {
+  await checkPlayback(singleFrameFragments, true, true);
+});
+</script>
+</body>

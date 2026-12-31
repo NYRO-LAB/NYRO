@@ -1,11 +1,27 @@
 diff --git a/modules/libpref/init/StaticPrefList.yaml b/modules/libpref/init/StaticPrefList.yaml
-index b96e9d02beda72c92c295a2799c851b94945ada6..db79081c6d1bbdf78a38a6cc13494476827bf0d1 100644
+index 8a27d6eecba3c5872fa36eb6034e0c2ff782a12a..fe93489f8fd28273111509330f2497202fc2c456 100644
 --- a/modules/libpref/init/StaticPrefList.yaml
 +++ b/modules/libpref/init/StaticPrefList.yaml
-@@ -20580,6 +20580,7 @@
+@@ -13970,6 +13970,15 @@
+   value: true
+   mirror: always
+
++# Whether the end of a video frame in fragmented MP4 is set to the start of the
++# next frame in presentation order when that frame comes in a later fragment or
++# append: the frame is extended to it, or cut back when a new frame starts
++# inside it. Used by the MP4 parser and by the MSE track buffer.
++- name: media.mp4.frame-ends-across-fragments.enabled
++  type: RelaxedAtomicBool
++  value: true
++  mirror: always
++
+ # Error/warning handling, Decoder Doctor.
+ #
+ # Set to true to force demux/decode warnings to be treated as errors.
+@@ -22114,6 +22123,7 @@
    mirror: always
  #endif
- 
+
 +#include zen-static-prefs.inc
  #---------------------------------------------------------------------------
  # Prefs starting with "zoom."
