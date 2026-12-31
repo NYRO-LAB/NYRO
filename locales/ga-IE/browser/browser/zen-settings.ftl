@@ -475,3 +475,4 @@ nyro-backup-off = As
 nyro-backup-import-title = Iompórtáil socruithe
 nyro-backup-export-title = Easpórtáil socruithe
 nyro-backup-incomplete = Níorbh fhéidir roinnt athruithe a chealú. Seiceáil na socruithe.
+nyro-show-tab-memory = Taispeáin úsáid cuimhne nuair atá an pointeoir os cionn cluaisín

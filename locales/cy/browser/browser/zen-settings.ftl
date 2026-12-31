@@ -475,3 +475,4 @@ nyro-backup-off = I ffwrdd
 nyro-backup-import-title = Mewnforio gosodiadau
 nyro-backup-export-title = Allforio gosodiadau
 nyro-backup-incomplete = Doedd dim modd dadwneud rhai newidiadau. Gwiriwch eich gosodiadau.
+nyro-show-tab-memory = Dangos defnydd cof wrth hofran dros dab

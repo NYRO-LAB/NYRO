@@ -475,3 +475,4 @@ nyro-backup-off = Slökkt
 nyro-backup-import-title = Flytja inn stillingar
 nyro-backup-export-title = Flytja út stillingar
 nyro-backup-incomplete = Ekki tókst að afturkalla allar breytingar. Athugaðu stillingar.
+nyro-show-tab-memory = Sýna minnisnotkun þegar bendillinn er yfir flipa

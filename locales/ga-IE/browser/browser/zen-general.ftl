@@ -260,3 +260,5 @@ nyro-tab-edit-essential =
     .label = Cuir cluaisín riachtanach in eagar
 nyro-tab-more =
     .label = Tuilleadh gníomhartha
+nyro-tab-memory-usage = Úsáid cuimhne
+nyro-tab-memory-inactive = Neamhghníomhach

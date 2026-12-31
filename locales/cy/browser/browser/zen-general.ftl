@@ -260,3 +260,5 @@ nyro-tab-edit-essential =
     .label = Golygu tab hanfodol
 nyro-tab-more =
     .label = Rhagor o weithredoedd
+nyro-tab-memory-usage = Defnydd cof
+nyro-tab-memory-inactive = Anweithredol

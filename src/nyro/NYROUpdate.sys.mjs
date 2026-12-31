@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 const pendingPref = "nyro.update.pending";
-export const kNYROVersion = "0.2.0a";
+export const kNYROVersion = "0.2.1a";
 const release = /^(\d{1,5}\.\d{1,5}\.\d{1,5})a$/;
 const offerLifetimeMs = 60_000;
 
@@ -11,7 +11,7 @@ function updater() {
   return file;
 }
 
-function startupChecksEnabled() {
+function automaticChecksEnabled() {
   const { WindowsRegistry } = ChromeUtils.importESModule("resource://gre/modules/WindowsRegistry.sys.mjs");
   return WindowsRegistry.readRegKey(
     Ci.nsIWindowsRegKey.ROOT_KEY_CURRENT_USER, "Software\\NYRO\\Updates", "CheckOnStartup"
@@ -57,6 +57,87 @@ export function updateProgress(line) {
   return { loaded, total };
 }
 
+export async function updateNoticeLabels() {
+  const l10n = new Localization(["browser/appMenuNotifications.ftl", "browser/zen-about.ftl",
+    "toolkit/global/notification.ftl"]);
+  const [available, about, close] = await l10n.formatMessages([
+    { id: "appmenu-update-available2" }, { id: "nyro-about-title" }, { id: "notification-close-button" },
+  ]);
+  return {
+    title: available?.attributes?.find(attr => attr.name === "label")?.value ?? "Update available",
+    about: about?.value ?? "About NYRO",
+    close: close?.attributes?.find(attr => attr.name === "aria-label")?.value ?? "Close",
+  };
+}
+
+export function showUpdateNotice(win, { title, version, about, close }, onDismiss) {
+  const doc = win.document;
+  const create = tag => doc.createElementNS("http://www.w3.org/1999/xhtml", tag);
+  const notice = create("div");
+  notice.id = "nyro-update-notice";
+  notice.setAttribute("role", "status");
+  const open = create("button");
+  open.id = "nyro-update-open";
+  open.title = about;
+  open.setAttribute("aria-label", [title, version, about].join(" · "));
+  const heading = create("strong");
+  heading.textContent = title;
+  const detail = create("span");
+  detail.textContent = version;
+  open.append(heading, detail);
+  const cancel = create("button");
+  cancel.id = "nyro-update-close";
+  cancel.title = close;
+  cancel.setAttribute("aria-label", close);
+  notice.append(open, cancel);
+
+  const events = new win.AbortController();
+  const { signal } = events;
+  let timer;
+  function dismiss() {
+    if (signal.aborted) return;
+    events.abort();
+    win.clearTimeout(timer);
+    notice.remove();
+    onDismiss?.();
+  }
+  function pause() {
+    win.clearTimeout(timer);
+  }
+  function schedule() {
+    pause();
+    if (!signal.aborted && !doc.hidden && !doc.fullscreenElement && doc.hasFocus() &&
+        !notice.matches(":hover, :focus-within") && !doc.documentElement.hasAttribute("customizing")) {
+      timer = win.setTimeout(dismiss, 15_000);
+    }
+  }
+  open.addEventListener("click", () => {
+    dismiss();
+    win.openAboutDialog();
+  }, { signal });
+  cancel.addEventListener("click", dismiss, { signal });
+  notice.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+      event.stopPropagation();
+      dismiss();
+    }
+  }, { signal });
+  notice.addEventListener("pointerenter", pause, { signal });
+  notice.addEventListener("pointerleave", schedule, { signal });
+  notice.addEventListener("focusin", pause, { signal });
+  notice.addEventListener("focusout", () => win.queueMicrotask(schedule), { signal });
+  win.addEventListener("unload", dismiss, { signal });
+  win.addEventListener("activate", schedule, { signal });
+  win.addEventListener("deactivate", pause, { signal });
+  win.addEventListener("beforecustomization", pause, { signal });
+  win.addEventListener("aftercustomization", schedule, { signal });
+  doc.addEventListener("visibilitychange", schedule, { signal });
+  doc.addEventListener("fullscreenchange", schedule, { signal });
+  doc.documentElement.append(notice);
+  schedule();
+  return dismiss;
+}
+
 class UpdateController {
   #listeners = new Set();
   #job;
@@ -65,6 +146,7 @@ class UpdateController {
   #current = kNYROVersion.slice(0, -1);
   #initialized = false;
   #started = false;
+  #dismissNotice;
   state = { phase: "idle" };
 
   get supported() {
@@ -78,30 +160,32 @@ class UpdateController {
     }
   }
 
-  async onStartup(win) {
+  async onStartup(win, notify = showUpdateNotice) {
     if (this.#started || win.closed || win.PrivateBrowsingUtils.isWindowPrivate(win) || !this.supported) return;
     this.#started = true;
     this.#initialize();
-    if (["idle", "ready"].includes(this.state.phase) && startupChecksEnabled()) {
+    if (["idle", "ready"].includes(this.state.phase) && automaticChecksEnabled()) {
       await this.check();
       if (this.state.phase === "failed") this.#set("idle");
     }
     if (!["available", "ready"].includes(this.state.phase) || this.#listeners.size) return;
-    const l10n = new Localization(["browser/appMenuNotifications.ftl", "browser/zen-about.ftl"]);
-    const [available, about] = await l10n.formatMessages([
-      { id: "appmenu-update-available2" }, { id: "nyro-about-title" },
-    ]);
-    const title = available?.attributes?.find(attr => attr.name === "label")?.value ?? "Update available";
+    const labels = await updateNoticeLabels();
     const target = Services.wm.getMostRecentWindow("navigator:browser");
     if (!target || target.closed || target.PrivateBrowsingUtils.isWindowPrivate(target) ||
         this.#listeners.size || !["available", "ready"].includes(this.state.phase)) return;
-    target.PopupNotifications.show(target.gBrowser.selectedBrowser, "nyro-update",
-      title + " · NYRO " + this.state.version + "a", null, {
-        label: about.value, accessKey: "N", callback: () => target.openAboutDialog(),
-      }, [], { displayURI: false, hideClose: false });
+    this.#dismissNotice = notify(target, { ...labels, version: "NYRO " + this.state.version + "a" },
+      () => { this.#dismissNotice = null; });
+  }
+
+  async onSettingsOpen(win) {
+    if (!win?.PrivateBrowsingUtils || win.closed || win.PrivateBrowsingUtils.isWindowPrivate(win) ||
+        Services.env.get("NYRO_REGISTERED") !== "1" || !this.supported ||
+        !automaticChecksEnabled()) return;
+    await this.check();
   }
 
   subscribe(render) {
+    this.#dismissNotice?.();
     this.#initialize();
     this.#listeners.add(render);
     render(this.state);

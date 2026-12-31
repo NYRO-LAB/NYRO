@@ -258,3 +258,5 @@ nyro-tab-edit-essential =
     .label = עריכת לשונית חיונית
 nyro-tab-more =
     .label = פעולות נוספות
+nyro-tab-memory-usage = שימוש בזיכרון
+nyro-tab-memory-inactive = לא פעילה

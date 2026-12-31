@@ -260,3 +260,5 @@ nyro-tab-edit-essential =
     .label = Alapvető lap szerkesztése
 nyro-tab-more =
     .label = További műveletek
+nyro-tab-memory-usage = Memóriahasználat
+nyro-tab-memory-inactive = Inaktív

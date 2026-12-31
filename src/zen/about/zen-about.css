@@ -2,6 +2,12 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+@font-face {
+  font-family: Montserrat;
+  src: url("chrome://branding/content/Montserrat-ExtraBold-NYRO.woff2") format("woff2");
+  font-weight: 800;
+}
+
 :root {
   color-scheme: light dark;
   --about-subtle: color-mix(in srgb, currentColor 74%, transparent);
@@ -103,10 +109,8 @@
   margin-block-end: 4px;
 }
 #zen-about-name {
-  font-size: 28px;
-  font-weight: 650;
-  line-height: 1.15;
-  letter-spacing: -.025em;
+  font: 800 28px/1.15 Montserrat, sans-serif;
+  letter-spacing: -0.02em;
 }
 #nyro-about-channel {
   padding: 2px 8px;

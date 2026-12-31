@@ -260,3 +260,5 @@ nyro-tab-edit-essential =
     .label = Modifier l’onglet essentiel
 nyro-tab-more =
     .label = Autres actions
+nyro-tab-memory-usage = Mémoire utilisée
+nyro-tab-memory-inactive = Inactif

@@ -475,3 +475,4 @@ nyro-backup-off = Išjungta
 nyro-backup-import-title = Importuoti nuostatas
 nyro-backup-export-title = Eksportuoti nuostatas
 nyro-backup-incomplete = Kai kurių pakeitimų atšaukti nepavyko. Patikrinkite nuostatas.
+nyro-show-tab-memory = Rodyti atminties naudojimą užvedus žymeklį ant kortelės

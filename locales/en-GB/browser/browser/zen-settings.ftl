@@ -475,3 +475,4 @@ nyro-backup-off = Off
 nyro-backup-import-title = Import settings
 nyro-backup-export-title = Export settings
 nyro-backup-incomplete = Some changes could not be undone. Review your settings.
+nyro-show-tab-memory = Show memory usage when hovering over a tab

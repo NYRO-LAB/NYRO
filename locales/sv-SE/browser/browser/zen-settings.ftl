@@ -475,3 +475,4 @@ nyro-backup-off = Av
 nyro-backup-import-title = Importera inställningar
 nyro-backup-export-title = Exportera inställningar
 nyro-backup-incomplete = Vissa ändringar kunde inte ångras. Kontrollera inställningarna.
+nyro-show-tab-memory = Visa minnesanvändning när pekaren hålls över en flik

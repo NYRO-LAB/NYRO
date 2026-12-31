@@ -475,3 +475,4 @@ nyro-backup-off = Dezactivat
 nyro-backup-import-title = Importă setările
 nyro-backup-export-title = Exportă setările
 nyro-backup-incomplete = Unele modificări nu au putut fi anulate. Verifică setările.
+nyro-show-tab-memory = Arată memoria folosită la trecerea cursorului peste o filă

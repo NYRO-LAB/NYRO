@@ -260,3 +260,5 @@ nyro-tab-edit-essential =
     .label = แก้ไขแท็บสำคัญ
 nyro-tab-more =
     .label = การดำเนินการเพิ่มเติม
+nyro-tab-memory-usage = การใช้หน่วยความจำ
+nyro-tab-memory-inactive = ไม่ได้ใช้งาน

@@ -4,7 +4,7 @@ NYRO stores your bookmarks, settings, website data and session in your Windows u
 
 Updates
 
-Setup offers a GitHub update check at startup. Clear this option to check manually through About NYRO. Run Setup again to change your choice. The startup check requests release information once when you open a normal window. It does not send your browsing history. GitHub receives your IP address and request headers. NYRO downloads an update only after you choose to do so.
+With automatic checks enabled, NYRO asks GitHub for the latest release once at startup and when you open Settings from a normal window. Private windows skip automatic checks. Clear this option in Setup to check manually through About NYRO. Run Setup again to change your choice. GitHub receives your IP address and request headers. The check excludes browsing history. NYRO downloads updates only when you choose to do so.
 
 GitHub privacy statement
 https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement

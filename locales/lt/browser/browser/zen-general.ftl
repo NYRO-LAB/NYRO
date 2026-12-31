@@ -266,3 +266,5 @@ nyro-tab-edit-essential =
     .label = Redaguoti būtiniausią kortelę
 nyro-tab-more =
     .label = Daugiau veiksmų
+nyro-tab-memory-usage = Atminties naudojimas
+nyro-tab-memory-inactive = Neaktyvi

@@ -475,3 +475,4 @@ nyro-backup-off = Kapalı
 nyro-backup-import-title = Ayarları içe aktar
 nyro-backup-export-title = Ayarları dışa aktar
 nyro-backup-incomplete = Bazı değişiklikler geri alınamadı. Ayarları kontrol et.
+nyro-show-tab-memory = Sekmenin üzerine gelindiğinde bellek kullanımını göster

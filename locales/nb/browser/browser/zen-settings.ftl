@@ -475,3 +475,4 @@ nyro-backup-off = Av
 nyro-backup-import-title = Importer innstillinger
 nyro-backup-export-title = Eksporter innstillinger
 nyro-backup-incomplete = Noen endringer kunne ikke angres. Sjekk innstillingene.
+nyro-show-tab-memory = Vis minnebruk når pekeren holdes over en fane

@@ -39,6 +39,8 @@
         content/browser/zen-styles/zen-panels/dialog.css                        (../../zen/common/styles/zen-panels/dialog.css)
 
         content/browser/nyro/Toolbar.mjs                                        (../../nyro/Toolbar.mjs)
+        content/browser/nyro/TabMemory.mjs                                      (../../nyro/TabMemory.mjs)
+        content/browser/nyro/memory.svg                                         (../../nyro/memory.svg)
         content/browser/nyro/browser.css                                        (../../nyro/browser.css)
         content/browser/nyro/audio.css                                          (../../nyro/audio.css)
         content/browser/nyro/audio-wave.svg                                     (../../nyro/audio-wave.svg)

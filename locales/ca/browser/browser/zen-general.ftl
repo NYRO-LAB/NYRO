@@ -260,3 +260,5 @@ nyro-tab-edit-essential =
     .label = Edita la pestanya essencial
 nyro-tab-more =
     .label = Més accions
+nyro-tab-memory-usage = Ús de memòria
+nyro-tab-memory-inactive = Inactiva

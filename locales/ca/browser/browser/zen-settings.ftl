@@ -475,3 +475,4 @@ nyro-backup-off = Desactivat
 nyro-backup-import-title = Importa els paràmetres
 nyro-backup-export-title = Exporta els paràmetres
 nyro-backup-incomplete = No s’han pogut desfer alguns canvis. Revisa els paràmetres.
+nyro-show-tab-memory = Mostra l’ús de memòria en passar el cursor per una pestanya

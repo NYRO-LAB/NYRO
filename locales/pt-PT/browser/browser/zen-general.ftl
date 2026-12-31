@@ -260,3 +260,5 @@ nyro-tab-edit-essential =
     .label = Editar separador essencial
 nyro-tab-more =
     .label = Mais ações
+nyro-tab-memory-usage = Utilização de memória
+nyro-tab-memory-inactive = Inativo

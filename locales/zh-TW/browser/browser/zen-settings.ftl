@@ -475,3 +475,4 @@ nyro-backup-off = 關閉
 nyro-backup-import-title = 匯入設定
 nyro-backup-export-title = 匯出設定
 nyro-backup-incomplete = 無法復原部分變更，請檢查設定。
+nyro-show-tab-memory = 將滑鼠移到分頁上時顯示記憶體用量

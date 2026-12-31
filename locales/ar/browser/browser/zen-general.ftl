@@ -260,3 +260,5 @@ nyro-tab-edit-essential =
     .label = تعديل اللسان الأساسي
 nyro-tab-more =
     .label = إجراءات أخرى
+nyro-tab-memory-usage = استهلاك الذاكرة
+nyro-tab-memory-inactive = غير نشط

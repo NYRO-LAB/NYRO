@@ -19,6 +19,9 @@ const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
   BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
+  NYROUpdate: "resource:///modules/NYROUpdate.sys.mjs",
+  kNYROVersion: "resource:///modules/NYROUpdate.sys.mjs",
+  updateNoticeLabels: "resource:///modules/NYROUpdate.sys.mjs",
   AppConstants: "resource://gre/modules/AppConstants.sys.mjs",
   SubDialogManager: "resource://gre/modules/SubDialog.sys.mjs",
 });
@@ -116,6 +119,7 @@ class nsZenSettingsWindow {
   #prefObservers = new Map();
   #topicObservers = new Map();
   #subDialogs = null;
+  #unsubscribeUpdate;
   #observer = {
     QueryInterface: ChromeUtils.generateQI([
       "nsIObserver",
@@ -148,6 +152,7 @@ class nsZenSettingsWindow {
       advanced: new ZenSettingsAdvanced(this),
     };
     this.#initActions();
+    this.#initUpdates();
     this.filter = new ZenSettingsFilter(this);
 
     window.addEventListener("unload", () => this.destroy(), { once: true });
@@ -158,6 +163,7 @@ class nsZenSettingsWindow {
   }
 
   destroy() {
+    this.#unsubscribeUpdate?.();
     for (const pref of this.#prefObservers.keys()) {
       Services.prefs.removeObserver(pref, this.#observer);
     }
@@ -399,6 +405,50 @@ class nsZenSettingsWindow {
         {}
       ) == 0
     );
+  }
+
+  #initUpdates() {
+    document.l10n.setAttributes(document.getElementById("nyro-settings-version"),
+      "zen-settings-window-update-version", { version: lazy.kNYROVersion });
+    const updater = lazy.NYROUpdate;
+    if (!updater.supported) return;
+    const button = document.getElementById("nyro-settings-update");
+    const title = document.getElementById("nyro-settings-update-title");
+    const action = document.getElementById("nyro-settings-update-action");
+    const badge = document.getElementById("nyro-settings-update-version");
+    let labels;
+    this.#unsubscribeUpdate = updater.subscribe(({ phase, version, loaded, total }) => {
+      button.hidden = !["available", "downloading", "verifying", "ready"].includes(phase);
+      if (button.hidden) return;
+      if (!labels) {
+        labels = lazy.updateNoticeLabels().then(({ title: text }) => {
+          if (!window.closed) title.textContent = text;
+        });
+      }
+      if (button.dataset.phase !== phase) {
+        button.dataset.phase = phase;
+        if (phase === "downloading") {
+          action.removeAttribute("data-l10n-id");
+        } else {
+          document.l10n.setAttributes(action, {
+            available: "nyro-about-download", verifying: "nyro-about-verifying", ready: "nyro-restart",
+          }[phase]);
+        }
+      }
+      if (badge.textContent !== version + "a") badge.textContent = version + "a";
+      if (phase === "downloading") {
+        action.textContent = total > 0 ? Math.floor(100 * loaded / total) + "%" : "…";
+      }
+    });
+    button.addEventListener("click", () => {
+      if (updater.state.phase === "ready") {
+        updater.restart();
+        return;
+      }
+      this.#openAboutAsChild();
+      if (updater.state.phase === "available") updater.download();
+    });
+    updater.onSettingsOpen(window.opener).catch(console.error);
   }
 
   #openAboutAsChild() {

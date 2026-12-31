@@ -475,3 +475,4 @@ nyro-backup-off = Désactivé
 nyro-backup-import-title = Importer les paramètres
 nyro-backup-export-title = Exporter les paramètres
 nyro-backup-incomplete = Certaines modifications n’ont pas pu être annulées. Vérifiez vos paramètres.
+nyro-show-tab-memory = Afficher la mémoire utilisée au survol d’un onglet

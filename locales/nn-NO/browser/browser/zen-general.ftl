@@ -260,3 +260,5 @@ nyro-tab-edit-essential =
     .label = Rediger Essentials-fane
 nyro-tab-more =
     .label = Fleire handlingar
+nyro-tab-memory-usage = Minnebruk
+nyro-tab-memory-inactive = Inaktiv

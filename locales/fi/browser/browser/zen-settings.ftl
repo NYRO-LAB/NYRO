@@ -475,3 +475,4 @@ nyro-backup-off = Pois käytöstä
 nyro-backup-import-title = Tuo asetuksia
 nyro-backup-export-title = Vie asetuksia
 nyro-backup-incomplete = Kaikkia muutoksia ei voitu kumota. Tarkista asetukset.
+nyro-show-tab-memory = Näytä muistinkäyttö, kun osoitin on välilehden päällä

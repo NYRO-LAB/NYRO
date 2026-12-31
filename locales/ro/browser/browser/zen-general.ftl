@@ -260,3 +260,5 @@ nyro-tab-edit-essential =
     .label = Editează fila esențială
 nyro-tab-more =
     .label = Mai multe acțiuni
+nyro-tab-memory-usage = Memorie utilizată
+nyro-tab-memory-inactive = Inactivă

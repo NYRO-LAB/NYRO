@@ -260,3 +260,5 @@ nyro-tab-edit-essential =
     .label = Editar pestaña esencial
 nyro-tab-more =
     .label = Más acciones
+nyro-tab-memory-usage = Uso de memoria
+nyro-tab-memory-inactive = Inactiva

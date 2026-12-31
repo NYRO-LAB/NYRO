@@ -477,3 +477,4 @@ nyro-backup-off = 关
 nyro-backup-import-title = 导入设置
 nyro-backup-export-title = 导出设置
 nyro-backup-incomplete = 部分更改无法撤销，请检查设置。
+nyro-show-tab-memory = 将鼠标悬停在标签页上时显示内存用量

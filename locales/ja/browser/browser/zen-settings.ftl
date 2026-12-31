@@ -475,3 +475,4 @@ nyro-backup-off = オフ
 nyro-backup-import-title = 設定をインポート
 nyro-backup-export-title = 設定をエクスポート
 nyro-backup-incomplete = 一部の変更を元に戻せませんでした。設定を確認してください。
+nyro-show-tab-memory = タブにマウスポインターを合わせたときにメモリ使用量を表示する

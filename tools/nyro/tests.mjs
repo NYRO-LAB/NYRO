@@ -10,6 +10,7 @@ import {
   preferenceCatalog, validHome,
 } from "../../src/nyro/SettingsBackup.mjs";
 import { kNYROVersion, readUpdateLines, updateProgress } from "../../src/nyro/NYROUpdate.sys.mjs";
+import { estimateTabMemory, formatTabMemory } from "../../src/nyro/TabMemory.mjs";
 import { watchNewTabPreload } from "../../src/nyro/Windows.mjs";
 
 globalThis.JSWindowActorChild ??= class {};
@@ -37,6 +38,94 @@ test("Updater handles split progress messages, unknown totals and signed complet
   }
 });
 
+function memoryProcess(childID, bytes) {
+  return {
+    childID, canSend: true, reads: 0,
+    getActor(name) {
+      assert.equal(name, "NYROTabMemory");
+      return { sendQuery: async query => {
+        assert.equal(query, "NYROTabMemory:Read");
+        this.reads++;
+        return bytes;
+      } };
+    },
+  };
+}
+const frame = (domProcess, ...children) => ({ currentWindowGlobal: { domProcess }, children });
+const memoryTab = browsingContext => ({
+  linkedPanel: "panel", linkedBrowser: { browsingContext }, hasAttribute: () => false,
+});
+
+test("A shared process contributes only its weighted share to each tab across windows and spaces", async () => {
+  const web = memoryProcess(1, 500);
+  const embedded = memoryProcess(2, 180);
+  const unrelated = memoryProcess(3, 1000);
+  const first = memoryTab(frame(web, frame(web), frame(embedded)));
+  const second = memoryTab(frame(web));
+  const third = memoryTab(frame(embedded));
+  const windows = [
+    { gBrowser: { tabs: [first, memoryTab(frame(unrelated))] } },
+    { gZenWorkspaces: { allStoredTabs: [second, third] }, gBrowser: { tabs: [second] } },
+    { closed: true, gBrowser: { tabs: [memoryTab(frame(web))] } },
+  ];
+  assert.equal(await estimateTabMemory(first, windows), 360);
+  assert.equal(await estimateTabMemory(second, windows), 200);
+  assert.equal(await estimateTabMemory(third, windows), 120);
+  assert.deepEqual([web.reads, embedded.reads, unrelated.reads], [1, 1, 0]);
+});
+
+test("Revisiting a tab reuses the process sample for five seconds and refreshes on demand", async t => {
+  let now = 0;
+  t.mock.method(Date, "now", () => now);
+  const process = memoryProcess(1, 200);
+  const tab = memoryTab(frame(process));
+  await Promise.all([estimateTabMemory(tab, []), estimateTabMemory(tab, [])]);
+  now += 4999;
+  assert.equal(await estimateTabMemory(tab, []), 200);
+  assert.equal(process.reads, 1);
+  now++;
+  await estimateTabMemory(tab, []);
+  assert.equal(process.reads, 2);
+});
+
+test("Measuring memory never restores sleeping tabs or charges browser processes", async () => {
+  const sleeping = {
+    linkedPanel: "panel", hasAttribute: name => name === "pending",
+    get linkedBrowser() { assert.fail("restored a sleeping tab"); },
+  };
+  const browser = memoryProcess(0, 100);
+  const exited = { ...memoryProcess(5, 800), canSend: false };
+  const web = memoryTab(frame(memoryProcess(3, 250)));
+  for (const tab of [sleeping, { ...web, closing: true }, { ...web, linkedPanel: null },
+    memoryTab(frame(browser)), memoryTab(frame(exited))]) {
+    assert.equal(await estimateTabMemory(tab, []), null);
+  }
+  assert.equal(await estimateTabMemory(web, [{ gBrowser: { tabs: [sleeping] } }]), 250);
+  assert.equal(browser.reads, 0);
+  for (const invalid of [-1, 0, null, NaN, "100", 3.14]) {
+    assert.equal(await estimateTabMemory(memoryTab(frame(memoryProcess(1, invalid))), []), null);
+  }
+});
+
+test("A busy or disappearing process cannot block the tooltip or leave a partial tab total", async t => {
+  const web = memoryProcess(1, 200);
+  const gone = memoryProcess(2, Promise.reject(new Error("closed")));
+  const busy = memoryProcess(3, new Promise(() => {}));
+  assert.equal(await estimateTabMemory(memoryTab(frame(web, frame(gone))), []), null);
+  let deadline;
+  t.mock.method(globalThis, "setTimeout", callback => { deadline = callback; });
+  const reading = estimateTabMemory(memoryTab(frame(busy)), []);
+  deadline();
+  assert.equal(await reading, null);
+});
+
+test("Tab memory uses localized approximate MB and GB and never implies zero for unknown data", () => {
+  assert.equal(formatTabMemory(null, "en-US"), "—");
+  assert.match(formatTabMemory(123, "en-US"), /^< 1\s*MB$/);
+  assert.match(formatTabMemory(96 * 1048576, "en-US"), /^≈ 96\s*MB$/);
+  assert.match(formatTabMemory(1536 * 1048576, "de"), /^≈ 1,5\s*GB$/);
+});
+
 const nextMajor = Number.parseInt(kNYROVersion, 10) + 1;
 const futureVersion = (minor, patch = 0) => [nextMajor, minor, patch].join(".");
 
@@ -47,8 +136,11 @@ function updateFixture(t, pending = "") {
   const fixture = { requests, notifications, removed, pending, startup: 0, latest: futureVersion(12) + "a", signature: true };
   const win = {
     PrivateBrowsingUtils: { isWindowPrivate: target => !!target.private },
-    gBrowser: { selectedBrowser: {} },
-    PopupNotifications: { show: (...args) => notifications.push(args) },
+  };
+  fixture.notify = (target, message, dismiss) => {
+    assert.equal(target, win);
+    notifications.push(message);
+    return () => { fixture.dismissed = true; dismiss(); };
   };
   const compare = new Intl.Collator("en", { numeric: true }).compare;
   const mock = {
@@ -111,20 +203,52 @@ test("Startup checks once across windows, skips private windows and waits for do
   const { NYROUpdate } = await import("../../src/nyro/NYROUpdate.sys.mjs?startup-test");
   const fixture = updateFixture(t);
   const { win, requests, notifications } = fixture;
-  await NYROUpdate.onStartup({ ...win, private: true });
+  await NYROUpdate.onStartup({ ...win, private: true }, fixture.notify);
   assert.equal(requests.length, 0);
   const { NYROUpdate: optedOut } = await import("../../src/nyro/NYROUpdate.sys.mjs?manual-only");
-  await optedOut.onStartup(win);
+  await optedOut.onStartup(win, fixture.notify);
   assert.equal(requests.length, 0);
   fixture.startup = 1;
-  await Promise.all([NYROUpdate.onStartup(win), NYROUpdate.onStartup(win)]);
-  await NYROUpdate.onStartup(win);
+  await Promise.all([NYROUpdate.onStartup(win, fixture.notify), NYROUpdate.onStartup(win, fixture.notify)]);
+  await NYROUpdate.onStartup(win, fixture.notify);
   assert.deepEqual(requests, [["--check"]]);
   assert.equal(notifications.length, 1);
-  assert.equal(notifications[0][2], "Update available · NYRO " + fixture.latest);
+  assert.equal(notifications[0].title, "Update available");
+  assert.equal(notifications[0].version, "NYRO " + fixture.latest);
+  NYROUpdate.subscribe(() => {})();
+  assert.equal(fixture.dismissed, true);
   assert.equal(NYROUpdate.state.phase, "available");
   await optedOut.check();
   assert.deepEqual(requests, [["--check"], ["--check"]]);
+});
+
+test("Opening Settings checks once, shares a running check and never starts a download", async t => {
+  const { NYROUpdate: client } = await import("../../src/nyro/NYROUpdate.sys.mjs?settings");
+  const fixture = updateFixture(t);
+  const { win, requests } = fixture;
+  await client.onSettingsOpen(win);
+  fixture.startup = 1;
+  await client.onSettingsOpen(null);
+  await client.onSettingsOpen({ ...win, closed: true });
+  await client.onSettingsOpen({ ...win, private: true });
+  Services.env.get = () => "0";
+  await client.onSettingsOpen(win);
+  assert.deepEqual(requests, []);
+  Services.env.get = () => "1";
+  const phases = [];
+  const unsubscribe = client.subscribe(({ phase }) => phases.push(phase));
+  await Promise.all([client.onStartup(win, fixture.notify), client.onSettingsOpen(win)]);
+  assert.deepEqual(requests, [["--check"]]);
+  assert.deepEqual(fixture.notifications, []);
+  assert.equal(client.state.version + "a", fixture.latest);
+  fixture.latest = kNYROVersion;
+  await client.onSettingsOpen(win);
+  assert.deepEqual(requests, [["--check"], ["--check"]]);
+  assert.deepEqual(phases, ["idle", "checking", "available", "checking", "current"]);
+  unsubscribe();
+  await client.onSettingsOpen(win);
+  assert.equal(phases.at(-1), "current");
+  assert.equal(phases.length, 5);
 });
 
 test("A long-running client downloads only the latest full release after multiple updates", async t => {
@@ -148,7 +272,7 @@ test("Staged updates can be superseded without losing a verified package on fail
   const fixture = updateFixture(t, saved);
   fixture.startup = 1;
   fixture.latest = futureVersion(3) + "a";
-  await client.onStartup(fixture.win);
+  await client.onStartup(fixture.win, fixture.notify);
   assert.deepEqual(client.state, { phase: "available", version: futureVersion(3) });
   assert.deepEqual(fixture.requests, [["--check"]]);
   fixture.signature = false;
@@ -167,7 +291,7 @@ test("Staged updates can be superseded without losing a verified package on fail
 test("A ready update survives offline checks and manual-only mode permits refreshing it", async t => {
   const { NYROUpdate: client } = await import("../../src/nyro/NYROUpdate.sys.mjs?manual-ready");
   const fixture = updateFixture(t, futureVersion(2, 5) + "/" + "a".repeat(32));
-  await client.onStartup(fixture.win);
+  await client.onStartup(fixture.win, fixture.notify);
   assert.deepEqual(fixture.requests, []);
   for (const latest of ["", futureVersion(2, 5) + "a", futureVersion(2, 1) + "a"]) {
     fixture.latest = latest;
@@ -201,7 +325,7 @@ test("An incomplete pending package cannot block a fresh direct update", async t
   const { NYROUpdate: client } = await import("../../src/nyro/NYROUpdate.sys.mjs?missing-proof");
   const fixture = updateFixture(t, futureVersion(2, 1) + "/" + "a".repeat(32));
   fixture.missingSignature = true;
-  await client.onStartup(fixture.win);
+  await client.onStartup(fixture.win, fixture.notify);
   assert.equal(client.state.phase, "idle");
   assert.equal(fixture.pending, "");
   await client.check();
@@ -974,6 +1098,7 @@ test("Outdated replies are ignored even after A to B to A or a silent URL change
 test("Only portable, editable preferences enter a NYRO backup", () => {
   const values = new Map([
     ["nyro.toolbar.traffic", false], ["nyro.sidebar.behavior", "push"],
+    ["nyro.tabs.showMemory", true],
     ["nyro.youtube.dislikes.budget", "1234"], ["nyro.appearance.glass", true],
     ["browser.download.dir", "private"], ["browser.startup.homepage", "https://example.org/"],
     ["browser.uiCustomization.state", "private"], ["services.sync.username", "private"],
@@ -990,6 +1115,7 @@ test("Only portable, editable preferences enter a NYRO backup", () => {
   const output = encodeSettings(planSettings(catalog).entries);
   assert.deepEqual(Object.fromEntries(decodeSettings(output)), {
     "nyro.toolbar.traffic": false, "nyro.sidebar.behavior": "push",
+    "nyro.tabs.showMemory": true,
   });
   const input = decodeSettings(output);
   input.set("nyro.toolbar.traffic", true);

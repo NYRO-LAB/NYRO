@@ -260,3 +260,5 @@ nyro-tab-edit-essential =
     .label = Редактиране на основен раздел
 nyro-tab-more =
     .label = Още действия
+nyro-tab-memory-usage = Използвана памет
+nyro-tab-memory-inactive = Неактивен

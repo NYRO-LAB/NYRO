@@ -477,3 +477,4 @@ nyro-backup-off = Wyłączone
 nyro-backup-import-title = Importuj ustawienia
 nyro-backup-export-title = Eksportuj ustawienia
 nyro-backup-incomplete = Nie udało się cofnąć niektórych zmian. Sprawdź ustawienia.
+nyro-show-tab-memory = Pokazuj użycie pamięci po najechaniu na kartę

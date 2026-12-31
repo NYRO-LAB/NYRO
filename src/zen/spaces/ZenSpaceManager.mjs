@@ -227,22 +227,37 @@ class nsZenWorkspaces {
     }
   }
 
-  selectEmptyTab(newTabTarget = null) {
+  selectEmptyTab(newTabTarget = null, { focusSearch = !!newTabTarget } = {}) {
     if (gZenUIManager.testingEnabled) {
       return null;
     }
 
     try {
-      // Check if we have a valid empty tab and can replace new tab
       if (
-        this._emptyTab &&
+        this._emptyTab?.isConnected &&
         !this._emptyTab.closing &&
         this._emptyTab.documentGlobal &&
         !this._emptyTab.documentGlobal.closed &&
-        gZenVerticalTabsManager._canReplaceNewTab
+        (focusSearch || gZenVerticalTabsManager._canReplaceNewTab)
       ) {
-        gBrowser.selectedTab = this._emptyTab;
-        return this._emptyTab;
+        const empty = this._emptyTab;
+        gBrowser.selectedTab = empty;
+        if (focusSearch) {
+          window.setTimeout(() => {
+            if (
+              window.closed ||
+              gBrowser.selectedTab !== empty ||
+              empty.closing ||
+              gURLBar.hasAttribute("zen-newtab")
+            ) {
+              return;
+            }
+            if (!gZenUIManager.handleNewTab(false, false, "tab", true)) {
+              openLocation();
+            }
+          }, 0);
+        }
+        return empty;
       }
 
       // Fall back to creating a new tab
@@ -250,7 +265,7 @@ class nsZenWorkspaces {
       const newTabUrl =
         newTabTarget ||
         Services.prefs.getStringPref("browser.startup.homepage").split("|")[0];
-      let tab = gZenUIManager.openAndChangeToTab(newTabUrl);
+      const tab = gZenUIManager.openAndChangeToTab(newTabUrl, { inBackground: false });
 
       // Set workspace ID if available
       if (window.uuid) {
@@ -1304,7 +1319,7 @@ class nsZenWorkspaces {
         return null;
       }
     } else if (tabsPinned.length === 1 && tabsPinned[0] === tab) {
-      return this.selectEmptyTab();
+      return this.selectEmptyTab(null, { focusSearch: true });
     }
 
     return null;

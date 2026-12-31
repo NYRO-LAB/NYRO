@@ -3,6 +3,7 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import { installExtensionMenu } from "chrome://browser/content/nyro/Toolbar.mjs";
+import { installTabMemory } from "chrome://browser/content/nyro/TabMemory.mjs";
 import { applyWindowBrand, watchIdleMemory, watchNewTabPreload, watchWindowGlass } from "chrome://browser/content/nyro/Windows.mjs";
 import checkForZenUpdates, {
   createWindowUpdateAnimation,
@@ -150,6 +151,7 @@ class ZenStartup {
       this.closeWatermark();
       this.windowBrand = applyWindowBrand(window).catch(console.error);
       installExtensionMenu(window);
+      installTabMemory(window);
       document
         .getElementById("tabbrowser-arrowscrollbox")
         .setAttribute("orient", "vertical");

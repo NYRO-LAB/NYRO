@@ -475,3 +475,4 @@ nyro-backup-off = Изкл.
 nyro-backup-import-title = Внасяне на настройки
 nyro-backup-export-title = Изнасяне на настройки
 nyro-backup-incomplete = Някои промени не бяха отменени. Проверете настройките.
+nyro-show-tab-memory = Показване на използваната памет при посочване на раздел

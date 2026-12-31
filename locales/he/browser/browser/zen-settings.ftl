@@ -475,3 +475,4 @@ nyro-backup-off = כבוי
 nyro-backup-import-title = ייבוא הגדרות
 nyro-backup-export-title = ייצוא הגדרות
 nyro-backup-incomplete = לא ניתן היה לבטל חלק מהשינויים. יש לבדוק את ההגדרות.
+nyro-show-tab-memory = הצגת השימוש בזיכרון בעת ריחוף מעל לשונית

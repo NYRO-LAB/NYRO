@@ -475,3 +475,4 @@ nyro-backup-off = Выкл.
 nyro-backup-import-title = Импорт настроек
 nyro-backup-export-title = Экспорт настроек
 nyro-backup-incomplete = Не удалось отменить некоторые изменения. Проверьте настройки.
+nyro-show-tab-memory = Показывать расход памяти при наведении на вкладку

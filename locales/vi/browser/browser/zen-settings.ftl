@@ -475,3 +475,4 @@ nyro-backup-off = Tắt
 nyro-backup-import-title = Nhập cài đặt
 nyro-backup-export-title = Xuất cài đặt
 nyro-backup-incomplete = Không thể hoàn tác một số thay đổi. Hãy kiểm tra cài đặt.
+nyro-show-tab-memory = Hiển thị mức sử dụng bộ nhớ khi di chuột lên thẻ

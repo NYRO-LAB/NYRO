@@ -260,3 +260,5 @@ nyro-tab-edit-essential =
     .label = Redigera Essentials-flik
 nyro-tab-more =
     .label = Fler åtgärder
+nyro-tab-memory-usage = Minnesanvändning
+nyro-tab-memory-inactive = Inaktiv

@@ -262,3 +262,5 @@ nyro-tab-edit-essential =
     .label = Edytuj niezbędną kartę
 nyro-tab-more =
     .label = Więcej działań
+nyro-tab-memory-usage = Użycie pamięci
+nyro-tab-memory-inactive = Nieaktywna

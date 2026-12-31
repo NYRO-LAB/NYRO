@@ -260,3 +260,5 @@ nyro-tab-edit-essential =
     .label = Essentials のタブを編集
 nyro-tab-more =
     .label = その他の操作
+nyro-tab-memory-usage = メモリ使用量
+nyro-tab-memory-inactive = 非アクティブ

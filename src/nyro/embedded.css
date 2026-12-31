@@ -1,4 +1,6 @@
 /* SPDX-License-Identifier: MPL-2.0 */
+@import url("chrome://branding/content/montserrat.css");
+
 :root, body, #preferences-stack, .main-content {
   min-width: 0 !important;
   background: transparent !important;
@@ -78,8 +80,10 @@ setting-group > moz-fieldset {
   line-height: 1.45 !important;
 }
 setting-group > moz-fieldset::part(label) {
+  font-family: Montserrat, system-ui, sans-serif !important;
   font-size: 15px !important;
-  font-weight: 600 !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.015em;
   padding-inline: 2px !important;
   width: 100% !important;
   align-items: center !important;

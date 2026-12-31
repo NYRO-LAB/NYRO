@@ -258,3 +258,5 @@ nyro-tab-edit-essential =
     .label = Breyta mikilvægum flipa
 nyro-tab-more =
     .label = Fleiri aðgerðir
+nyro-tab-memory-usage = Minnisnotkun
+nyro-tab-memory-inactive = Óvirkur

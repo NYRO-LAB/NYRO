@@ -475,3 +475,4 @@ nyro-backup-off = Desativado
 nyro-backup-import-title = Importar configurações
 nyro-backup-export-title = Exportar configurações
 nyro-backup-incomplete = Não foi possível desfazer algumas alterações. Verifique as configurações.
+nyro-show-tab-memory = Mostrar o uso de memória ao passar o cursor sobre uma aba

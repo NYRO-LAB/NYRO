@@ -262,3 +262,5 @@ nyro-tab-edit-essential =
     .label = Редагувати основну вкладку
 nyro-tab-more =
     .label = Інші дії
+nyro-tab-memory-usage = Використання пам’яті
+nyro-tab-memory-inactive = Неактивна

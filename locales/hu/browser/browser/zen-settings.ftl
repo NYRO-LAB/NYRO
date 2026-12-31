@@ -475,3 +475,4 @@ nyro-backup-off = Ki
 nyro-backup-import-title = Beállítások importálása
 nyro-backup-export-title = Beállítások exportálása
 nyro-backup-incomplete = Egyes módosításokat nem sikerült visszavonni. Ellenőrizze a beállításokat.
+nyro-show-tab-memory = Memóriahasználat megjelenítése, amikor a mutató egy lap fölé kerül

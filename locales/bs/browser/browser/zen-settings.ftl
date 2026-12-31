@@ -475,3 +475,4 @@ nyro-backup-off = Isključeno
 nyro-backup-import-title = Uvezi postavke
 nyro-backup-export-title = Izvezi postavke
 nyro-backup-incomplete = Neke promjene nije bilo moguće poništiti. Provjerite postavke.
+nyro-show-tab-memory = Prikaži potrošnju memorije kada je pokazivač iznad taba

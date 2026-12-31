@@ -475,3 +475,4 @@ nyro-backup-off = Nonaktif
 nyro-backup-import-title = Impor pengaturan
 nyro-backup-export-title = Ekspor pengaturan
 nyro-backup-incomplete = Beberapa perubahan tidak dapat diurungkan. Periksa pengaturan.
+nyro-show-tab-memory = Tampilkan penggunaan memori saat penunjuk berada di atas tab

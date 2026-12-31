@@ -260,3 +260,5 @@ nyro-tab-edit-essential =
     .label = Edit tab esensial
 nyro-tab-more =
     .label = Tindakan lainnya
+nyro-tab-memory-usage = Penggunaan memori
+nyro-tab-memory-inactive = Tidak aktif

@@ -44,7 +44,7 @@ group("general", `
 
 group("appearance", `
   nyro.appearance.raised nyro.appearance.dots nyro.appearance.glass
-  nyro.tabs.animateWave nyro.toolbar.extensionsMenuOnly nyro.toolbar.traffic
+  nyro.tabs.animateWave nyro.tabs.showMemory nyro.toolbar.extensionsMenuOnly nyro.toolbar.traffic
   zen.view.use-single-toolbar zen.view.sidebar-expanded zen.tabs.vertical.right-side
   zen.tabs.show-newtab-vertical zen.view.show-newtab-button-top
   zen.view.show-clear-tabs-button zen.view.show-scroll-to-selected-tab

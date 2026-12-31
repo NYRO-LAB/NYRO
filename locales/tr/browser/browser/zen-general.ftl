@@ -260,3 +260,5 @@ nyro-tab-edit-essential =
     .label = Temel sekmeyi düzenle
 nyro-tab-more =
     .label = Diğer işlemler
+nyro-tab-memory-usage = Bellek kullanımı
+nyro-tab-memory-inactive = Etkin değil

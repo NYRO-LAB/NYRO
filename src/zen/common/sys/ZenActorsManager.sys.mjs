@@ -11,7 +11,12 @@ import { ActorManagerParent } from "resource://gre/modules/ActorManagerParent.sy
  * Detailed documentation of these options is in dom/docs/ipc/jsactors.rst,
  * available at https://firefox-source-docs.mozilla.org/dom/ipc/jsactors.html
  */
-let JSPROCESSACTORS = {};
+let JSPROCESSACTORS = {
+  NYROTabMemory: {
+    child: { esModuleURI: "resource:///actors/NYROTabMemoryChild.sys.mjs" },
+    safeForUntrustedWebProcess: true,
+  },
+};
 
 /**
  * Fission-compatible JSWindowActor implementations.

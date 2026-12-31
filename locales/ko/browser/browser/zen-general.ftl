@@ -260,3 +260,5 @@ nyro-tab-edit-essential =
     .label = 에센셜 탭 편집
 nyro-tab-more =
     .label = 추가 작업
+nyro-tab-memory-usage = 메모리 사용량
+nyro-tab-memory-inactive = 비활성

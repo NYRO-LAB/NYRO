@@ -1,6 +1,115 @@
 /* SPDX-License-Identifier: MPL-2.0 */
+@font-face {
+  font-family: Montserrat;
+  src: url("chrome://branding/content/Montserrat-ExtraBold-NYRO.woff2") format("woff2");
+  font-weight: 800;
+}
+
 :root[nyro-start-art] body:has(> #root:empty) {
   background-image: url("chrome://branding/content/blue-purple.avif");
   background-position: center;
   background-size: cover;
+}
+
+.search-inner-wrapper content-search-handoff-ui {
+  --content-search-handoff-ui-engine-icon: url("chrome://global/skin/icons/search-glass.svg");
+}
+
+@media (forced-colors: none) {
+  :is(.darkWallpaper, .lightWallpaper) #root::before,
+  :root[nyro-start-art] #root:empty::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(ellipse at center, transparent 30%, #08071d14 64%, #03031559);
+  }
+
+  .search-inner-wrapper content-search-handoff-ui {
+    --content-search-handoff-ui-background-color: light-dark(#fffffff2, #1d1d24f5);
+    --content-search-handoff-ui-fill: light-dark(#535461, #c0c1ce);
+    --content-search-handoff-ui-unfocused-border-color: light-dark(#16172b14, #ffffff1a);
+    --content-search-handoff-ui-border-radius: 20px;
+    --box-shadow-level-3: 0 2px 6px #0505170d, 0 10px 32px #05051726;
+  }
+}
+
+.logo-and-wordmark-wrapper .logo-and-wordmark .wordmark {
+  background: none;
+  color: var(--newtab-wordmark-color);
+  font: 800 clamp(32px, 6vw, 42px)/1 Montserrat, sans-serif;
+  letter-spacing: -0.02em;
+  width: auto;
+  height: auto;
+  margin-inline-start: 14px;
+
+  &::after {
+    content: "NYRO";
+  }
+}
+
+.nova-outer-wrapper:has(.logo-in-content) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  padding-block: 60px;
+}
+
+.nova-enabled.container.logo-in-content {
+  width: 100%;
+  grid-template-columns: 1fr min(100%, var(--content-max-width)) 1fr;
+  grid-template-rows: auto auto;
+  gap: 0;
+
+  & .content {
+    grid-row: 1 / span 4;
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: clamp(24px, 4.5vh, 36px);
+  }
+
+  & .logo-and-wordmark-wrapper {
+    width: 100%;
+  }
+
+  & .logo-and-wordmark {
+    width: auto;
+    align-items: center;
+    margin: 0;
+  }
+
+  & .logo {
+    width: clamp(52px, 9vw, 66px);
+    height: auto;
+    aspect-ratio: 1;
+    background-size: contain;
+  }
+
+  & .wordmark {
+    display: block;
+  }
+
+  & .sticky-search-sentinel {
+    position: absolute;
+  }
+
+  & .search-wrapper {
+    position: relative;
+    inset: auto;
+    display: flex;
+    width: min(680px, 100%);
+    margin: 0;
+    padding: 0;
+  }
+
+  & .search-inner-wrapper {
+    width: 100%;
+    height: 54px;
+  }
+
+  & .content-full-width:has(.top-sites, .top-sites-list) {
+    margin-block-start: var(--space-xxlarge);
+  }
 }

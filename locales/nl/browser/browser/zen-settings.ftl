@@ -475,3 +475,4 @@ nyro-backup-off = Uit
 nyro-backup-import-title = Instellingen importeren
 nyro-backup-export-title = Instellingen exporteren
 nyro-backup-incomplete = Sommige wijzigingen konden niet ongedaan worden gemaakt. Controleer je instellingen.
+nyro-show-tab-memory = Geheugengebruik tonen als de aanwijzer boven een tabblad staat

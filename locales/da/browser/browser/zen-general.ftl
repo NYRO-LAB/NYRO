@@ -260,3 +260,5 @@ nyro-tab-edit-essential =
     .label = Rediger essentiel fane
 nyro-tab-more =
     .label = Flere handlinger
+nyro-tab-memory-usage = Hukommelsesforbrug
+nyro-tab-memory-inactive = Inaktivt

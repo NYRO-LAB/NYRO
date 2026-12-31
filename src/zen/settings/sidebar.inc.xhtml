@@ -79,6 +79,16 @@
       </html:div>
 
       <html:div id="zen-settings-links">
+        <html:button class="zen-settings-category" id="nyro-settings-update" hidden="hidden">
+          <html:img src="chrome://global/skin/icons/update-icon.svg" alt=""/>
+          <html:span>
+            <html:strong id="nyro-settings-update-title"/>
+            <html:span class="nyro-update-detail">
+              <html:bdi id="nyro-settings-update-version"/>
+              <html:span id="nyro-settings-update-action"/>
+            </html:span>
+          </html:span>
+        </html:button>
         <html:button class="zen-settings-category" data-action="open-about">
           <html:img src="chrome://browser/skin/zen-icons/info.svg" alt=""/>
           <html:span data-l10n-id="zen-settings-window-link-about"/>

@@ -260,3 +260,5 @@ nyro-tab-edit-essential =
     .label = Изменить важную вкладку
 nyro-tab-more =
     .label = Другие действия
+nyro-tab-memory-usage = Расход памяти
+nyro-tab-memory-inactive = Неактивна

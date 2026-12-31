@@ -260,3 +260,5 @@ nyro-tab-edit-essential =
     .label = Muuda olulist kaarti
 nyro-tab-more =
     .label = Rohkem toiminguid
+nyro-tab-memory-usage = Mälukasutus
+nyro-tab-memory-inactive = Mitteaktiivne

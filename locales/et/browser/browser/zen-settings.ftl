@@ -475,3 +475,4 @@ nyro-backup-off = Väljas
 nyro-backup-import-title = Impordi seaded
 nyro-backup-export-title = Ekspordi seaded
 nyro-backup-incomplete = Kõiki muudatusi ei saanud tagasi võtta. Kontrolli seadeid.
+nyro-show-tab-memory = Näita mälukasutust kursori viimisel kaardile

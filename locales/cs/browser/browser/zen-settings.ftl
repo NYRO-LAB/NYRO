@@ -475,3 +475,4 @@ nyro-backup-off = Vypnuto
 nyro-backup-import-title = Importovat nastavení
 nyro-backup-export-title = Exportovat nastavení
 nyro-backup-incomplete = Některé změny nebylo možné vrátit. Zkontrolujte nastavení.
+nyro-show-tab-memory = Při najetí na panel zobrazit využití paměti

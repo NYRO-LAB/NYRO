@@ -258,3 +258,5 @@ nyro-tab-edit-essential =
     .label = 编辑常驻标签页
 nyro-tab-more =
     .label = 更多操作
+nyro-tab-memory-usage = 内存用量
+nyro-tab-memory-inactive = 未激活

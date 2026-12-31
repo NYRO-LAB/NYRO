@@ -258,3 +258,5 @@ nyro-tab-edit-essential =
     .label = 編輯 Essential 分頁
 nyro-tab-more =
     .label = 更多操作
+nyro-tab-memory-usage = 記憶體用量
+nyro-tab-memory-inactive = 未使用

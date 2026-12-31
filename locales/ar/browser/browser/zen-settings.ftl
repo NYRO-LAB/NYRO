@@ -475,3 +475,4 @@ nyro-backup-off = معطّل
 nyro-backup-import-title = استيراد الإعدادات
 nyro-backup-export-title = تصدير الإعدادات
 nyro-backup-incomplete = تعذّر التراجع عن بعض التغييرات. راجع الإعدادات.
+nyro-show-tab-memory = إظهار استهلاك الذاكرة عند تمرير المؤشر فوق لسان

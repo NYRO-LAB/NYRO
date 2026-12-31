@@ -111,6 +111,9 @@
 - name: nyro.toolbar.traffic
   value: true
 
+- name: nyro.tabs.showMemory
+  value: true
+
 - name: nyro.tabs.audioIndicator
   value: "wave"
 

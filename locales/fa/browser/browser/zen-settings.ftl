@@ -475,3 +475,4 @@ nyro-backup-off = خاموش
 nyro-backup-import-title = درون‌ریزی تنظیمات
 nyro-backup-export-title = برون‌ریزی تنظیمات
 nyro-backup-incomplete = واگردانی برخی تغییرات ممکن نبود. تنظیمات را بررسی کنید.
+nyro-show-tab-memory = نمایش مصرف حافظه هنگام بردن نشانگر روی زبانه

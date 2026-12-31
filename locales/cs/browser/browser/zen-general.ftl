@@ -260,3 +260,5 @@ nyro-tab-edit-essential =
     .label = Upravit kartu Essentials
 nyro-tab-more =
     .label = Další akce
+nyro-tab-memory-usage = Využití paměti
+nyro-tab-memory-inactive = Neaktivní

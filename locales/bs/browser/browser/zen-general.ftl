@@ -260,3 +260,5 @@ nyro-tab-edit-essential =
     .label = Uredi osnovnu karticu
 nyro-tab-more =
     .label = Još radnji
+nyro-tab-memory-usage = Potrošnja memorije
+nyro-tab-memory-inactive = Neaktivan

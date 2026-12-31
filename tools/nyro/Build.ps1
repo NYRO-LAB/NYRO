@@ -114,8 +114,17 @@ function Set-NYROArtwork {
   }
   $data = [Convert]::ToBase64String($icons[256])
   Write-Entry ($branding + 'about-logo.svg') ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><image width="256" height="256" href="data:image/png;base64,' + $data + '"/></svg>')
+  Write-Entry ($branding + 'nyro-outline.ico') ([IO.File]::ReadAllBytes("$root\src\nyro\nyro-outline.ico"))
+  $fonts = "$root\src\nyro\fonts"
+  foreach ($set in 'NYRO','latin','latin-ext','cyrillic','cyrillic-ext','vietnamese') {
+    $name = "Montserrat-ExtraBold-$set.woff2"
+    Write-Entry ($branding + $name) ([IO.File]::ReadAllBytes("$fonts\$name"))
+  }
+  Write-Entry ($branding + 'montserrat.css') (Read-Source 'src/nyro/fonts/montserrat.css')
+  Write-Entry ($branding + 'Montserrat-OFL.txt') (Read-Source 'src/nyro/fonts/Montserrat-OFL.txt')
+  $font64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes("$fonts\Montserrat-ExtraBold-NYRO.woff2"))
   foreach ($filename in 'firefox-wordmark.svg','about-wordmark.svg') {
-    Write-Entry ($branding + $filename) '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 170 48"><text x="1" y="39" fill="currentColor" font-family="Segoe UI,sans-serif" font-weight="600" font-size="46">NYRO</text></svg>'
+    Write-Entry ($branding + $filename) ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 142 44"><style>@font-face{font-family:Montserrat;src:url(data:font/woff2;base64,' + $font64 + ') format("woff2");font-weight:800}</style><text x="71" y="37" text-anchor="middle" fill="context-fill" font-family="Montserrat,sans-serif" font-weight="800" font-size="44">NYRO</text></svg>')
   }
 }
 function Set-NYROStrings {
@@ -199,10 +208,30 @@ try {
   $anchor = 'if (event.type == "DOMDocElementInserted") {'
   if (!$source.Contains($anchor)) { throw "New-tab entry point changed" }
   Write-Entry $actor ($source.Replace($anchor, $anchor + [Environment]::NewLine + (Read-Source 'src/nyro/newtab-start.inc.js')))
+  foreach ($variant in 'activity-stream', 'activity-stream-noscripts') {
+    $html = "chrome/browser/builtin-addons/newtab/prerendered/$variant.html"
+    $source = Read-Entry $html
+    $anchor = "default-src 'none';"
+    if (!$source.Contains($anchor) -or $source.Contains('font-src')) { throw 'New-tab font policy changed' }
+    Write-Entry $html ($source.Replace($anchor, "$anchor font-src chrome://branding/content/Montserrat-ExtraBold-NYRO.woff2;"))
+  }
   foreach ($variant in 'activity-stream.css', 'nova/activity-stream.css') {
     $style = "chrome/browser/builtin-addons/newtab/data/css/$variant"
     Write-Entry $style ((Read-Entry $style) + [Environment]::NewLine + (Read-Source 'src/nyro/newtab-start.css'))
   }
+  $actor = 'actors/ContentSearchParent.sys.mjs'
+  $source = Read-Entry $actor
+  $anchor = 'let newtabSessionId = lazy.AboutNewTab.getVisitId(browser);'
+  if (!$source.Contains($anchor)) { throw "New-tab search handoff changed" }
+  $handoff = 'if (/^about:(?:newtab|home)(?:[?#]|$)/i.test(browser.currentURI.spec)) searchEngine = null;'
+  Write-Entry $actor ($source.Replace($anchor, "$anchor`n    $handoff"))
+  $ui = $base + 'contentSearchHandoffUI.mjs'
+  $source = Read-Entry $ui
+  $anchor = '    window.addEventListener("ContentSearchService", this);' + [char]10 + '    this._sendMsg("GetEngine");'
+  $mode = 'return this.nonHandoff === "true";'
+  if (!$source.Contains($anchor) -or !$source.Contains($mode)) { throw "New-tab search UI changed" }
+  $source = $source.Replace($anchor, (Read-Source 'src/nyro/newtab-search.inc.js') + [char]10 + $anchor)
+  Write-Entry $ui ($source.Replace($mode, 'return this.nonHandoff === "true" && !/^about:(?:newtab|home)(?:[?#]|$)/i.test(document.documentURI);'))
   # Limit pointer recall to the bottom notice during fade-out.
   $warningScript = $base + "browser-fullScreenAndPointerLock.js"
   $warning = Read-Entry $warningScript
@@ -239,6 +268,7 @@ try {
   Write-Entry ($base + "nyro/embedded.css") (Read-Source "src/nyro/embedded.css")
   Write-Entry "modules/zen/settings/ZenSettings.sys.mjs" (Read-Source "src/zen/settings/ZenSettings.sys.mjs")
   Write-Entry "modules/ZenActorsManager.sys.mjs" (Read-Source "src/zen/common/sys/ZenActorsManager.sys.mjs")
+  Write-Entry "actors/NYROTabMemoryChild.sys.mjs" (Read-Source "src/zen/common/actors/NYROTabMemoryChild.sys.mjs")
   foreach ($module in 'NYRODislikes','NYRODislikesParent','NYRODislikesChild') {
     Write-Entry "actors/$module.sys.mjs" (Read-Source "src/nyro/$module.sys.mjs")
   }
@@ -259,6 +289,8 @@ try {
   Write-Entry "modules/zen/ZenVerticalTabsManager.mjs" (Read-Source "src/zen/common/modules/ZenVerticalTabsManager.mjs")
   Write-Entry ($base + "zenThemeModifier.js") (Read-Source "src/zen/common/zenThemeModifier.js")
   Write-Entry ($base + "nyro/Toolbar.mjs") (Read-Source "src/nyro/Toolbar.mjs")
+  Write-Entry ($base + "nyro/TabMemory.mjs") (Read-Source "src/nyro/TabMemory.mjs")
+  Write-Entry ($base + "nyro/memory.svg") (Read-Source "src/nyro/memory.svg")
   foreach ($layout in 'single','multiple','collapsed') {
     Write-Entry ($base + "nyro/layout-$layout.svg") (Read-Source "src/nyro/layout-$layout.svg")
   }
@@ -266,7 +298,7 @@ try {
     $null = $archive.GetEntry($base + "zen-images/layouts/$old.png")?.Delete()
   }
   Write-Entry ($base + "nyro/caption-glyphs.svg") (Read-Source "src/nyro/caption-glyphs.svg")
-  Write-Entry ($base + "nyro/NYRO-outline.svg") (Read-Source "src/nyro/NYRO-outline.svg")
+  Write-Entry ($base + "nyro/NYRO-outline.svg") ((Read-Source "src/nyro/NYRO-outline.svg").Replace('currentColor', 'context-fill'))
   $compact = (Expand-Styles "$root/src/zen/compact-mode/zen-compact-mode.css") -join [Environment]::NewLine
   Write-Entry ($base + "zen-styles/zen-compact-mode.css") $compact
   Write-Entry ($base + "nyro/browser.css") (Read-Source "src/nyro/browser.css")

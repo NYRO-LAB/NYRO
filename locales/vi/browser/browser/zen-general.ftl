@@ -258,3 +258,5 @@ nyro-tab-edit-essential =
     .label = Chỉnh sửa thẻ chính
 nyro-tab-more =
     .label = Thao tác khác
+nyro-tab-memory-usage = Mức sử dụng bộ nhớ
+nyro-tab-memory-inactive = Không hoạt động

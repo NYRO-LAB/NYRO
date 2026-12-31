@@ -2,6 +2,143 @@
 @import url("chrome://browser/content/nyro/captions.css");
 @import url("chrome://browser/content/nyro/audio.css");
 
+.nyro-memory-row, .nyro-tab-domain { display: none; }
+#tabbrowser-tab-tooltip[nyro-memory] {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: min(280px, 85vw);
+  max-width: none;
+  padding: 12px 14px 10px;
+  border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+  border-radius: 13px;
+  background: light-dark(#fcfcfd, #252529);
+  color: light-dark(#19191c, #fafafa);
+  font: menu;
+  & > .places-tooltip-box { display: none; }
+  & > .tooltip-label {
+    font-weight: 600;
+    line-height: 1.4;
+    margin: 0;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+  }
+  & .nyro-tab-domain:not(:empty) {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: color-mix(in srgb, currentColor 72%, transparent);
+    margin-top: 3px;
+  }
+}
+[nyro-memory] .nyro-memory-row {
+  order: 3;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border-top: 1px solid color-mix(in srgb, currentColor 13%, transparent);
+  margin-top: 10px;
+  padding-top: 9px;
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: normal;
+  &::before {
+    content: "";
+    flex: none;
+    width: 15px;
+    height: 15px;
+    background: currentColor;
+    mask: url("chrome://browser/content/nyro/memory.svg") center / contain no-repeat;
+    opacity: .8;
+  }
+  & span:first-child { opacity: .8; overflow-wrap: anywhere; }
+  & .nyro-memory-value {
+    margin-inline-start: auto;
+    white-space: nowrap;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    unicode-bidi: isolate;
+  }
+}
+#tab-preview-panel .nyro-memory-row {
+  margin: 1px var(--space-small) var(--space-xsmall);
+}
+
+#nyro-update-notice {
+  position: fixed;
+  top: max(54px, calc(var(--zen-toolbar-height-with-bookmarks, 40px) + 14px));
+  right: 16px;
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  max-width: calc(100vw - 32px);
+  box-sizing: border-box;
+  gap: 4px;
+  padding: 5px 8px 5px 5px;
+  background: light-dark(#fcfcfd, #252529);
+  color: light-dark(#19191c, #fafafa);
+  border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+  border-radius: 16px;
+  box-shadow: 0 8px 28px #0003, 0 2px 6px #0002;
+  -moz-window-dragging: no-drag;
+  :root[zen-right-side="true"] & { left: 16px; right: auto; }
+  :root[zen-single-toolbar="true"] & { top: 16px; }
+  :root:is([inDOMFullscreen], [customizing]) & { display: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    transition: opacity 160ms ease, translate 160ms ease;
+    @starting-style { opacity: 0; translate: 0 -5px; }
+  }
+  & > button {
+    appearance: none;
+    background: transparent;
+    color: inherit;
+    font: menu;
+    border: 0;
+    margin: 0;
+    min-width: 0;
+    border-radius: 10px;
+    cursor: pointer;
+    &:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
+    &:focus-visible { outline: 2px solid AccentColor; }
+  }
+}
+:root:has(> #nyro-update-notice):not([inDOMFullscreen], [customizing]) #zen-toast-container {
+  translate: 0 78px;
+}
+#nyro-update-open {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  align-items: center;
+  gap: 2px 10px;
+  padding: 6px 12px 6px 7px;
+  text-align: start;
+  &::before {
+    content: "";
+    grid-row: 1 / 3;
+    width: 32px;
+    height: 32px;
+    background: url("chrome://branding/content/icon128.png") center / contain no-repeat;
+  }
+  & strong { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+  & span { font-size: 12px; opacity: .76; }
+}
+#nyro-update-close {
+  flex: none;
+  padding: 8px;
+  &::before {
+    content: "";
+    display: block;
+    width: 14px;
+    height: 14px;
+    background: currentColor;
+    mask: url("chrome://browser/skin/zen-icons/close.svg") center / contain no-repeat;
+  }
+}
+
 #tabbrowser-tabs .tabbrowser-tab[zen-essential="true"] > .tab-stack > .tab-content > .tab-icon-stack {
   --nyro-essential-icon: 20px;
   place-items: center;

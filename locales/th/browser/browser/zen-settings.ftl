@@ -475,3 +475,4 @@ nyro-backup-off = ปิด
 nyro-backup-import-title = นำเข้าการตั้งค่า
 nyro-backup-export-title = ส่งออกการตั้งค่า
 nyro-backup-incomplete = เลิกทำการเปลี่ยนแปลงบางรายการไม่ได้ โปรดตรวจสอบการตั้งค่า
+nyro-show-tab-memory = แสดงการใช้หน่วยความจำเมื่อวางเมาส์เหนือแท็บ

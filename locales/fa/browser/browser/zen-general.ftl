@@ -260,3 +260,5 @@ nyro-tab-edit-essential =
     .label = ویرایش زبانهٔ ضروری
 nyro-tab-more =
     .label = اقدام‌های بیشتر
+nyro-tab-memory-usage = مصرف حافظه
+nyro-tab-memory-inactive = غیرفعال

@@ -16,8 +16,8 @@ AppPublisherURL=https://github.com/NYRO-LAB/NYRO
 AppUpdatesURL=https://github.com/NYRO-LAB/NYRO/releases
 InfoBeforeFile=..\..\docs\privacy.md
 UsePreviousTasks=yes
-VersionInfoVersion=0.2.0.0
-VersionInfoProductVersion=0.2.0.0
+VersionInfoVersion=0.2.1.0
+VersionInfoProductVersion=0.2.1.0
 VersionInfoProductName=NYRO
 VersionInfoProductTextVersion={#ReleaseVersion} Preview
 DefaultDirName={localappdata}\Programs\NYRO
@@ -87,7 +87,7 @@ Filename: "{app}\NYRO.exe"; Description: "{cm:LaunchProgram,NYRO}"; Flags: nowai
 Filename: "{app}\NYRO.exe"; Parameters: "--default-apps"; Description: "{cm:DefaultApps}"; Flags: nowait postinstall skipifsilent unchecked
 
 [CustomMessages]
-english.StartupUpdates=Check GitHub for updates once at startup
-german.StartupUpdates=Beim Start einmal auf GitHub nach Updates suchen
+english.StartupUpdates=Check GitHub for updates at startup and when opening Settings
+german.StartupUpdates=Beim Start und beim Öffnen der Einstellungen auf GitHub nach Updates suchen
 english.DefaultApps=Open Windows default app settings
 german.DefaultApps=Windows-Einstellungen für Standard-Apps öffnen

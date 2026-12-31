@@ -475,3 +475,4 @@ nyro-backup-off = Disattivo
 nyro-backup-import-title = Importa impostazioni
 nyro-backup-export-title = Esporta impostazioni
 nyro-backup-incomplete = Alcune modifiche non sono state annullate. Controlla le impostazioni.
+nyro-show-tab-memory = Mostra l’utilizzo della memoria al passaggio del mouse su una scheda

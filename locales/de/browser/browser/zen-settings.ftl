@@ -475,3 +475,4 @@ nyro-backup-off = Aus
 nyro-backup-import-title = Einstellungen importieren
 nyro-backup-export-title = Einstellungen exportieren
 nyro-backup-incomplete = Einige Änderungen konnten nicht rückgängig gemacht werden. Prüfe die Einstellungen.
+nyro-show-tab-memory = RAM-Verbrauch anzeigen, wenn der Mauszeiger über einem Tab ist

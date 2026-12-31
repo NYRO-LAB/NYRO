@@ -475,3 +475,4 @@ nyro-backup-off = Fra
 nyro-backup-import-title = Importér indstillinger
 nyro-backup-export-title = Eksportér indstillinger
 nyro-backup-incomplete = Nogle ændringer kunne ikke fortrydes. Tjek dine indstillinger.
+nyro-show-tab-memory = Vis hukommelsesforbrug, når markøren er over et faneblad

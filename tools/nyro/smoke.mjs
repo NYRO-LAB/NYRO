@@ -240,6 +240,16 @@ gZenStartup.promiseInitialized.then(async () => {
       document.getElementById("Tools:AIWindow").getAttribute("disabled") === "true", "AI commands removed");
     const dashboard = Cc["@mozilla.org/network/dashboard;1"].getService(Ci.nsIDashboard);
     dashboard.requestSockets(data => { report.network = [Object.keys(data), data.sent, data.received, data.sockets.length]; });
+    if (gBrowser.visibleTabs.length === 1 && gBrowser.selectedTab !== placeholder) {
+      gBrowser.removeTab(gBrowser.selectedTab, { animate: false });
+      await until(() => gBrowser.selectedTab === placeholder && gURLBar.hasAttribute("zen-newtab"));
+      check(!gBrowser.visibleTabs.length && gURLBar.focused && !gURLBar.searchMode,
+        "closing the last tab opens unscoped search with no visible tabs");
+      document.getElementById("cmd_newNavigatorTabNoEvent").doCommand();
+      await until(() => gBrowser.selectedBrowser.currentURI.spec === "about:newtab");
+      check(gBrowser.visibleTabs.length === 1 && gBrowser.selectedTab !== placeholder,
+        "Ctrl+T creates one real tab from an empty workspace");
+    }
     gBrowser.selectedTab = gBrowser.addTrustedTab("about:robots");
     await delay(400);
     gURLBar.view.close();
@@ -305,6 +315,30 @@ gZenStartup.promiseInitialized.then(async () => {
     await capture(window, "navigation.png", new window.DOMRect(0, 0, 216, 115));
     report.actions = [...document.getElementById("nyro-actions").children].map(el=>[el.id,el.hidden, el.getAttribute("label")]);
     const byId = id => document.getElementById(id);
+    const { showUpdateNotice, updateNoticeLabels } = ChromeUtils.importESModule("resource:///modules/NYROUpdate.sys.mjs");
+    const noticeText = { ...await updateNoticeLabels(), version: "NYRO 1.0.0a" };
+    const checkNotice = async (side, mode) => {
+      showUpdateNotice(window, noticeText);
+      const notice = byId("nyro-update-notice");
+      await delay(200);
+      const [x, end, top, width, height] = bounds(notice);
+      (report.notices ??= []).push({side, mode, x, end, top, width, height});
+      check(notice.parentElement === document.documentElement &&
+        width > 140 && height > 40 && top >= 10 && top + height <= window.innerHeight &&
+        (side === "left" ? end === window.innerWidth - 16 : x === 16) &&
+        noticeText.title === "Update verfügbar" && noticeText.close === "Schließen" &&
+        byId("nyro-update-open").title === "Über NYRO", "window update notice " + side + " " + mode);
+      for (const id of ["nyro-update-open", "nyro-update-close"]) {
+        const button = byId(id);
+        const r = button.getBoundingClientRect();
+        check(button.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)),
+          "reachable " + id + " " + side + " " + mode);
+      }
+      if (mode === "push") await capture(window, "update-" + side + ".png", null, false);
+      byId("nyro-update-close").click();
+      check(!byId("nyro-update-notice"), "dismiss window update notice");
+    };
+    await checkNotice("left", "push");
     const downloads = byId("downloads-button");
     const checkDownloads = where => {
       const [left, right, y, w, h] = bounds(downloads);
@@ -510,10 +544,44 @@ gZenStartup.promiseInitialized.then(async () => {
     const { ZenSettings } = ChromeUtils.importESModule(
       "resource:///modules/zen/settings/ZenSettings.sys.mjs"
     );
+    const { NYROUpdate, kNYROVersion } = ChromeUtils.importESModule("resource:///modules/NYROUpdate.sys.mjs");
+    let updateSidebar;
+    const subscribe = NYROUpdate.subscribe;
+    NYROUpdate.subscribe = function (render) {
+      updateSidebar = render;
+      return subscribe.call(this, render);
+    };
     const settings = ZenSettings.open("general");
-    await until(() => settings.gZenSettingsWindow);
+    try {
+      await until(() => settings.gZenSettingsWindow);
+    } finally {
+      delete NYROUpdate.subscribe;
+    }
     const doc = settings.document;
     await doc.l10n.ready;
+    const sidebarUpdate = doc.getElementById("nyro-settings-update");
+    const heading = doc.getElementById("zen-settings-title");
+    await doc.fonts.ready;
+    check(settings.getComputedStyle(heading).fontWeight === "800" &&
+      [...doc.fonts].some(f => f.family.includes("Montserrat") && f.status === "loaded"),
+      "settings headings use bundled Montserrat ExtraBold");
+    check(sidebarUpdate.hidden && doc.getElementById("nyro-settings-version").textContent.includes(kNYROVersion),
+      "no update offered on startup without an available version");
+    updateSidebar({ phase: "available", version: "1.2.3" });
+    await until(() => sidebarUpdate.innerText.includes("Herunterladen") &&
+      sidebarUpdate.innerText.includes("Update verfügbar"));
+    const updateRect = sidebarUpdate.getBoundingClientRect();
+    check(updateRect.height > 0 && sidebarUpdate.innerText.includes("1.2.3a") &&
+      sidebarUpdate.nextElementSibling.dataset.action === "open-about" &&
+      updateRect.bottom <= sidebarUpdate.nextElementSibling.getBoundingClientRect().top &&
+      updateRect.bottom < settings.innerHeight, "visible update action above About NYRO");
+    await capture(settings, "settings-update.png");
+    updateSidebar({ phase: "downloading", version: "1.2.3", loaded: 2, total: 5 });
+    check(sidebarUpdate.innerText.includes("40%"), "settings download progress");
+    updateSidebar({ phase: "ready", version: "1.2.3" });
+    await until(() => sidebarUpdate.innerText.includes("Neu starten"));
+    updateSidebar({ phase: "current" });
+    check(sidebarUpdate.hidden, "current release has no update action");
     check(doc.getElementById("zen-settings-default-browser").hidden &&
       doc.querySelector('[data-pref="browser.shell.checkDefaultBrowser"]').closest(".zen-settings-row").hidden &&
       Services.prefs.prefIsLocked("browser.shell.checkDefaultBrowser"), "portable shell controls");
@@ -584,7 +652,7 @@ gZenStartup.promiseInitialized.then(async () => {
     renderUpdate("idle");
     await delay(90);
     check(refresh.hidden && info.documentElement.getAttribute("title") === "Über NYRO" &&
-      info.getElementById("zen-about-version-text").textContent.includes("0.2.0a") &&
+      info.getElementById("zen-about-version-text").textContent.includes("0.2.1a") &&
       info.getElementById("nyro-check-update").textContent.includes("Updates suchen") &&
       info.querySelector('#zen-about-community a[href="https://github.com/NYRO-LAB/NYRO"]')?.textContent === "NYRO" &&
       info.querySelector('#zen-about-community a[href="https://github.com/zen-browser/desktop"]')?.textContent === "Zen Browser" &&
@@ -636,7 +704,11 @@ gZenStartup.promiseInitialized.then(async () => {
     check(aboutWindow() === about, "reuse About");
     dot("close").click();
     await until(() => about.closed && !aboutWindow());
-    const standalone = await openAbout(() => window.openAboutDialog());
+    const standalone = await openAbout(() => {
+      showUpdateNotice(window, noticeText);
+      byId("nyro-update-open").click();
+    });
+    check(!byId("nyro-update-notice"), "opening About dismisses the update notice");
     await checkFixedAbout(standalone);
     report.about.standalone = [standalone.document.documentElement.hasAttribute("nyro-themed"), bounds(standalone.document.querySelector(".titlebar-close"))];
     check(standalone.document.documentElement.hasAttribute("nyro-themed") &&
@@ -968,6 +1040,13 @@ gZenStartup.promiseInitialized.then(async () => {
       img.src.endsWith("layout-" + img.parentElement.dataset.layout + ".svg") &&
       img.getBoundingClientRect().width > 100), "NYRO layout illustrations");
     await capture(settings, "layout-picker.png");
+    const memoryToggle = doc.querySelector('[data-pref="nyro.tabs.showMemory"]');
+    check(memoryToggle?.pressed && Services.prefs.getBoolPref("nyro.tabs.showMemory"), "hover memory default");
+    memoryToggle.click();
+    await until(() => !Services.prefs.getBoolPref("nyro.tabs.showMemory"));
+    memoryToggle.click();
+    await until(() => Services.prefs.getBoolPref("nyro.tabs.showMemory"));
+    Services.prefs.clearUserPref("nyro.tabs.showMemory");
     const audioMode = doc.querySelector('[data-pref="nyro.tabs.audioIndicator"]');
     check(audioMode?.value === "wave" && audioMode.itemCount === 4 && audioMode.label.includes("Welle"), "audio indicator selector");
     audioMode.scrollIntoView({block: "center"});
@@ -1297,6 +1376,7 @@ gZenStartup.promiseInitialized.then(async () => {
       for (const mode of ["fixed", "push", "overlay"]) {
         Services.prefs.setStringPref("nyro.sidebar.behavior", mode);
         await delay(450);
+        await checkNotice("right", mode);
         rail.setAttribute("zen-user-show", "true");
         await delay(460);
         (report.smallSidebar ??= {})[mode] = checkSidebar(mode);
@@ -1439,6 +1519,54 @@ gZenStartup.promiseInitialized.then(async () => {
     }
     Services.prefs.setBoolPref("nyro.appearance.glass", false);
     await capture(window, "multi.png");
+    {
+      const tab = gBrowser.addTrustedTab("data:text/html,<title>Memory test</title>", {skipAnimation: true});
+      const tooltip = byId("tabbrowser-tab-tooltip");
+      const preview = byId("tab-preview-panel");
+      const value = panel => panel.querySelector(".nyro-memory-value")?.textContent;
+      const openTip = async () => {
+        const triggerEvent = new window.MouseEvent("mousemove", { bubbles: true });
+        tab.dispatchEvent(triggerEvent);
+        tooltip.openPopup(tab, {position: "after_start", triggerEvent});
+        await until(() => tooltip.state === "open");
+      };
+      const closeTip = async () => {
+        tooltip.hidePopup();
+        await until(() => tooltip.state === "closed");
+      };
+      await until(() => tab.label === "Memory test" && !tab.hasAttribute("busy"));
+      check(Services.prefs.getBoolPref("nyro.tabs.showMemory"), "hover memory enabled");
+      Services.prefs.setBoolPref("browser.tabs.hoverPreview.enabled", false);
+      await openTip();
+      await until(() => value(tooltip)?.startsWith("≈"));
+      report.tabMemory = { tooltip: value(tooltip) };
+      check(tooltip.label === tab.label && tooltip.querySelector(".nyro-memory-row").textContent.includes("RAM-Verbrauch")
+        && bounds(tooltip.querySelector(".nyro-memory-value"))[3] > 16, "visible RAM estimate under the tab title");
+      await closeTip();
+      Services.prefs.setBoolPref("nyro.tabs.showMemory", false);
+      await openTip();
+      check(!tooltip.hasAttribute("nyro-memory") && !bounds(tooltip.querySelector(".nyro-memory-row"))[4] &&
+        tooltip.label === tab.label, "disabling memory preserves the native tooltip");
+      await closeTip();
+      Services.prefs.clearUserPref("nyro.tabs.showMemory");
+      Services.prefs.setBoolPref("browser.tabs.hoverPreview.enabled", true);
+      gBrowser.tabContainer.ensureTabPreviewPanelLoaded();
+      gBrowser.tabContainer.previewPanel.activate(tab);
+      await until(() => preview.state === "open" && value(preview)?.startsWith("≈"));
+      report.tabMemory.preview = value(preview);
+      check(bounds(preview.querySelector(".nyro-memory-row"))[4] > 12, "RAM in thumbnail preview");
+      gBrowser.tabContainer.previewPanel.deactivate(null, {force: true});
+      await until(() => preview.state === "closed");
+      Services.prefs.clearUserPref("browser.tabs.hoverPreview.enabled");
+      check(gBrowser.discardBrowser(tab, true), "discard hover test tab");
+      await until(() => tab.hasAttribute("pending"));
+      await openTip();
+      await until(() => value(tooltip) === "Inaktiv");
+      report.tabMemory.inactive = value(tooltip);
+      check(!tab.linkedPanel && tab.hasAttribute("pending"), "hover does not wake discarded tab");
+      await closeTip();
+      gBrowser.removeTab(tab, { animate: false });
+    }
     {
       const tab = gBrowser.selectedTab;
       const content = tab.querySelector(".tab-content");

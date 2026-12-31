@@ -258,3 +258,5 @@ nyro-tab-edit-essential =
     .label = Editar aba essencial
 nyro-tab-more =
     .label = Mais ações
+nyro-tab-memory-usage = Uso de memória
+nyro-tab-memory-inactive = Inativa

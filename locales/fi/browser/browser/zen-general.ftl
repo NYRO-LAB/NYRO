@@ -260,3 +260,5 @@ nyro-tab-edit-essential =
     .label = Muokkaa olennaista välilehteä
 nyro-tab-more =
     .label = Lisää toimintoja
+nyro-tab-memory-usage = Muistinkäyttö
+nyro-tab-memory-inactive = Ei aktiivinen

@@ -475,3 +475,4 @@ nyro-backup-off = Ανενεργό
 nyro-backup-import-title = Εισαγωγή ρυθμίσεων
 nyro-backup-export-title = Εξαγωγή ρυθμίσεων
 nyro-backup-incomplete = Δεν αναιρέθηκαν όλες οι αλλαγές. Ελέγξτε τις ρυθμίσεις.
+nyro-show-tab-memory = Εμφάνιση χρήσης μνήμης όταν ο δείκτης βρίσκεται πάνω από καρτέλα

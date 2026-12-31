@@ -260,3 +260,5 @@ nyro-tab-edit-essential =
     .label = Επεξεργασία απαραίτητης καρτέλας
 nyro-tab-more =
     .label = Περισσότερες ενέργειες
+nyro-tab-memory-usage = Χρήση μνήμης
+nyro-tab-memory-inactive = Ανενεργή

@@ -4,6 +4,8 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
+@import url("chrome://branding/content/montserrat.css");
+
 :root {
   --zen-settings-font-size-title: 1.231rem;
   --zen-settings-font-size-heading: 1.154rem;
@@ -387,8 +389,11 @@
 
 #zen-settings-title {
   margin: 0;
+  font-family: Montserrat, system-ui, sans-serif;
   font-size: var(--zen-settings-font-size-title);
-  font-weight: var(--font-weight-bold);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
 }
 
 #zen-settings-panes {
@@ -407,14 +412,15 @@
   margin: 0;
   padding: 0 var(--zen-space-2);
   color: var(--zen-settings-subtitle-color);
+  font-family: Montserrat, system-ui, sans-serif;
   font-size: var(--zen-settings-font-size-heading);
-  font-weight: var(--font-weight-semibold);
+  font-weight: 800;
+  letter-spacing: -0.015em;
 }
 
 #zen-settings-shortcuts-title {
   color: inherit;
   font-size: var(--zen-settings-font-size-heading);
-  font-weight: var(--font-weight-bold);
 }
 
 /* Groups that come and go together without being a group themselves. */
@@ -1085,8 +1091,9 @@
 
   & > h1 {
     margin: 0;
+    font-family: Montserrat, system-ui, sans-serif;
     font-size: var(--zen-settings-font-size-title);
-    font-weight: var(--font-weight-bold);
+    font-weight: 800;
   }
 }
 
@@ -1159,7 +1166,6 @@
 
   #zen-settings-title {
     font-size: var(--zen-settings-win-font-size-title);
-    font-weight: var(--font-weight-semibold);
   }
 
   #zen-settings-panes {
@@ -1198,6 +1204,31 @@
 }
 .nyro-nav-divider { margin: 6px 11px; height: 0; }
 #zen-settings-links { padding-block-start: 7px; }
+#nyro-settings-update {
+  &[hidden] { display: none; }
+  padding-block: 9px;
+  margin-block-end: 4px;
+  background: color-mix(in srgb, AccentColor 16%, transparent);
+  border: 1px solid color-mix(in srgb, AccentColor 28%, transparent);
+  &:hover { background: color-mix(in srgb, AccentColor 26%, transparent); }
+  &:active { background: color-mix(in srgb, AccentColor 34%, transparent); }
+  & > img { width: 18px; height: 18px; }
+  & > span {
+    display: grid;
+    gap: 3px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  & .nyro-update-detail {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 2px 6px;
+    font-size: 0.94em;
+    opacity: 0.85;
+  }
+  & bdi { font-variant-numeric: tabular-nums; }
+}
 #zen-settings-panes .zen-settings-group > h2 {
   display: flex;
   align-items: center;
@@ -1207,6 +1238,13 @@
   content: ""; flex: 1; border-top: 1px solid color-mix(in srgb, currentColor 17%, transparent);
 }
 #zen-settings-sidebar > * { flex-shrink: 0; }
+#zen-settings-sidebar > #zen-settings-categories {
+  min-height: 0;
+  flex-shrink: 1;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  & > * { flex-shrink: 0; }
+}
 #zen-settings-filter-box { position: sticky; top: 0; z-index: 1; }
 #nyro-native, #nyro-native browser { min-height: 0; min-width: 0; flex: 1; }
 #nyro-native[hidden], #zen-settings-panes[hidden] { display: none; }
@@ -1372,9 +1410,8 @@
       content: "";
       width: 23px;
       height: 23px;
-      -moz-context-properties: fill;
-      fill: currentColor;
-      background: url("chrome://browser/content/nyro/NYRO-outline.svg") center / contain no-repeat;
+      background: currentColor;
+      mask: url("chrome://branding/content/nyro-outline.ico") center / contain no-repeat;
     }
   }
   & .nyro-profile-default {

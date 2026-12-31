@@ -475,3 +475,4 @@ nyro-backup-off = 꺼짐
 nyro-backup-import-title = 설정 가져오기
 nyro-backup-export-title = 설정 내보내기
 nyro-backup-incomplete = 일부 변경 사항을 되돌리지 못했습니다. 설정을 확인하세요.
+nyro-show-tab-memory = 탭 위에 마우스를 올리면 메모리 사용량 표시

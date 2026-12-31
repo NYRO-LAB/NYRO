@@ -258,3 +258,5 @@ nyro-tab-edit-essential =
     .label = Upraviť hlavnú kartu
 nyro-tab-more =
     .label = Ďalšie akcie
+nyro-tab-memory-usage = Využitie pamäte
+nyro-tab-memory-inactive = Neaktívna
